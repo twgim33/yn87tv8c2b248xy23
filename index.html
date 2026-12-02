@@ -1,53 +1,244 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'">
 <meta name="referrer" content="no-referrer">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Expenses"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10151b" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<title>Daily expenses</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Capture">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0a6cff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Expense capture</title>
 <style>
-:root{--bg:#f4f6f8;--fg:#121a24;--mut:#5d6b7a;--line:#d9dfe6;--acc:#1f7a55;--bad:#c4411f;--warn:#a86a00;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#10151b;--fg:#e8edf2;--mut:#8d9aa8;--line:#26303b;--acc:#4fbf8b;--bad:#f08a6c;--warn:#e0b050}}
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#6e6e73;--line:#d2d2d7;--acc:#0a6cff;--bad:#c4201b;--ok:#1a7f37;--card:#f5f5f7}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#f5f5f7;--mut:#98989d;--line:#38383a;--acc:#4d9aff;--bad:#ff6961;--ok:#4cd964;--card:#1c1c1e}}
 *{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 -apple-system,system-ui,sans-serif;padding:16px;padding-bottom:60px;max-width:560px;margin-inline:auto}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:17px;margin:22px 0 8px}
+.mut{color:var(--mut);font-size:14px}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px 4px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;font:inherit}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px}
+button.go{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:600}
+button.sec{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1 1 140px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item small{color:var(--mut)}.item button{border:0;background:none;color:var(--bad);font:inherit;padding:0 4px}
+.box{background:var(--card);border-radius:12px;padding:12px;margin:12px 0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-h1{font-size:24px;margin:4px 0 0}
-h2{font-size:17px;margin:24px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
-.lab{font-size:14px;color:var(--mut);margin:12px 0 6px}
-.chips,.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-.row{align-items:center}
-.chip{border:1px solid var(--line);background:none;color:var(--fg);padding:9px 14px;border-radius:8px;font:inherit;cursor:pointer}
-.chip.sm{padding:6px 11px;font-size:15px}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.ops{display:flex;gap:6px}
-input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:0;max-width:100%}
-input[type=checkbox]{width:20px;height:20px}
-.go{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:11px 26px;font:inherit;font-weight:600;cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.item{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
-.item>div:last-child{text-align:right;white-space:nowrap}
-.item small{color:var(--mut)}
-.x{background:none;border:0;color:var(--mut);cursor:pointer;font:inherit;font-size:14px;padding:4px;text-decoration:underline}
-.tabs{display:flex;gap:0 2px;border-bottom:1px solid var(--line);margin:10px 0 16px;overflow-x:auto}
-.tab{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:10px 10px;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
-.tab.on{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
-.rev{opacity:.6}.mut{color:var(--mut)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-.balbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:20px;overflow-x:auto;padding:8px 16px;padding-top:max(8px,env(safe-area-inset-top));font-size:13px;white-space:nowrap}
-.box{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0 0 16px}
-.warnbox{border-color:var(--warn)}
-.ln{border:1px solid var(--line);border-radius:10px;padding:10px 10px 2px;margin-bottom:8px}
-details{margin:10px 0}summary{cursor:pointer}
-.cl{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
-button:disabled{opacity:.4;cursor:default}
-</style></head><body><div class="balbar" id="bal" aria-label="Totals"></div><main>
-<h1>Daily expenses</h1>
-<div class="tabs" role="tablist"><button class="tab on" data-t="add" onclick="tab('add')">Add</button><button class="tab" data-t="list" id="tab-list" onclick="tab('list')">Entries</button><button class="tab" data-t="send" onclick="tab('send')">Send</button><button class="tab" data-t="set" onclick="tab('set')">Settings</button></div>
-<div id="bkbar"></div>
-<div id="view"></div>
-</main>
-<script src="core.js"></script><script src="ui.js"></script>
-</body></html>
+</style>
+</head>
+<body>
+<h1>Expense capture</h1>
+<div id="inst" class="box" hidden><b>Add this page to your Home Screen</b>
+  <p class="mut" style="margin:6px 0 0">Tap the Share button in Safari, then Add to Home Screen. Open it from that icon from now on. A page opened as an icon keeps its saved entries far more reliably than one opened as a tab.</p></div>
+<div id="old" class="box" hidden></div>
+<p class="mut">Entries are saved on this phone only. This page makes no network connections. Send the entries file to your Mac by AirDrop.</p>
+
+<div id="setup" class="box" hidden>
+  <b>First step</b>
+  <p class="mut" style="margin:6px 0 8px">Load the file phone-lists.json that you downloaded from the tracker on your Mac. It holds your categories and accounts.</p>
+  <input type="file" id="listfile" accept=".json,application/json" aria-label="Lists file">
+  <p id="setmsg" class="bad mut" role="status"></p>
+</div>
+
+<div id="main" hidden>
+  <div class="tabs" role="tablist">
+    <button class="on" data-t="expense" role="tab">Expense</button>
+    <button data-t="income" role="tab">Income</button>
+    <button data-t="transfer" role="tab">Transfer</button>
+  </div>
+  <form id="f" autocomplete="off">
+    <label for="date">Date</label><input type="date" id="date" required>
+    <label for="amt">Amount (RM)</label><input id="amt" inputmode="decimal" placeholder="0.00" required>
+    <div data-for="expense">
+      <label for="cat">Category</label><select id="cat"></select>
+      <label for="sub">Subcategory</label><select id="sub"></select>
+      <label for="acc">Payment method</label><select id="acc"></select>
+      <label for="vendor">Vendor (optional)</label><input id="vendor" maxlength="60">
+    </div>
+    <div data-for="income" hidden>
+      <label for="kind">Income category</label><select id="kind"></select>
+      <label for="iacc">Received into</label><select id="iacc"></select>
+    </div>
+    <div data-for="transfer" hidden>
+      <label for="from">From</label><select id="from"></select>
+      <label for="to">To</label><select id="to"></select>
+    </div>
+    <label for="note">Note (optional)</label><input id="note" maxlength="200">
+    <button class="go" type="submit">Save on this phone</button>
+    <p id="msg" class="mut" role="status"></p>
+  </form>
+
+  <h2>Waiting to send <span id="count" class="mut"></span></h2>
+  <div id="list"></div>
+  <div class="row">
+    <button class="sec" id="send">Send to Mac</button>
+    <button class="sec" id="copy">Copy as text lines</button>
+  </div>
+  <p class="mut">Send to Mac opens the share sheet. Choose AirDrop, then your Mac. If the share sheet is not offered, the file is saved to your Downloads instead.</p>
+
+  <h2>After the Mac has imported</h2>
+  <p class="mut" style="margin:0 0 6px">Load phone-confirm.json from the Mac to clear the entries that were taken.</p>
+  <input type="file" id="conffile" accept=".json,application/json" aria-label="Confirmation file">
+  <p id="confmsg" class="mut" role="status"></p>
+
+  <h2>Lists</h2>
+  <p class="mut" id="listinfo"></p>
+  <input type="file" id="listfile2" accept=".json,application/json" aria-label="Replace lists file">
+</div>
+
+<script>
+(function(){
+  var KEY_L='trk.lists',KEY_E='trk.entries';
+  var $=function(s){return document.querySelector(s)};
+  // Built in, so the phone still works if its saved lists are lost. A lists file from the Mac replaces the expense categories. Income is Refund only.
+  var DEFAULT_CATS=[{"name":"Groceries","subs":["Fresh food","Drinks and snacks"]},{"name":"Eating out","subs":["Restaurant and cafe","Food delivery","Drinks and snacks"]},{"name":"Household","subs":["Cleaning supplies","Kitchen and home items","Stationery","Toiletries and sanitary items"]},{"name":"Personal care","subs":["Skin care products","Skin care treatments","Hair services","Hair and scalp products","Body care","Health products"]},{"name":"Transportation","subs":["Petrol","Taxi and ride hailing","Parking and toll","Car maintenance","Road tax (including car insurance)"]},{"name":"Loans","subs":["Housing loan","Renovation loan","Car loan","Credit card balance conversion"]},{"name":"Housing","subs":["Fire insurance","Management and sinking fee","Electricity","Water","Assessment tax","Sewage fee"]},{"name":"Insurance","subs":["Medical card","Life insurance","MLTA"]},{"name":"Internet and phone","subs":["Mobile network","Home fibre network"]},{"name":"Memberships and subscriptions","subs":["Professional membership","Gym","Software and AI","Streaming"]},{"name":"Tax and fees","subs":["Income tax","Credit card annual tax and fee"]},{"name":"Investments","subs":["Unit trust"]},{"name":"Leisure","subs":["Entertainment","Taxi and ride hailing"]},{"name":"Travel local","subs":["Flights","Trains and buses","Taxi and ride hailing","Accommodation","Restaurant and cafe","Drinks and snacks","Activities and tickets","Shopping and souvenirs","Fees (visa, travel insurance etc)"]},{"name":"Travel overseas","subs":["Flights","Trains and buses","Taxi and ride hailing","Accommodation","Restaurant and cafe","Drinks and snacks","Activities and tickets","Shopping and souvenirs","Fees (visa, travel insurance etc)"]},{"name":"Travel business","subs":["Flights","Trains and buses","Taxi and ride hailing","Accommodation","Restaurant and cafe","Drinks and snacks","Activities and tickets","Shopping and souvenirs","Fees (visa, travel insurance etc)"]},{"name":"Unexpected","subs":["Medical","Repairs","Gifts and occasions","Other unexpected"]}];
+  var INCOME_KINDS=['Refund'];
+  function CATS(){return lists&&Array.isArray(lists.cats)&&lists.cats.length?lists.cats:DEFAULT_CATS}
+  var lists=null,entries=[],type='expense';
+  function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+  function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function firstOfLastMonth(){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'}
+  function uid(){
+    var b=new Uint8Array(12);
+    if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else for(var i=0;i<12;i++)b[i]=Math.floor(Math.random()*256);
+    return 'p-'+Array.prototype.map.call(b,function(x){return x.toString(16).padStart(2,'0')}).join('')+'-'+Date.now().toString(36);
+  }
+  function opts(sel,arr,pick){sel.textContent='';arr.forEach(function(t){var o=document.createElement('option');o.value=o.textContent=t;sel.appendChild(o)});if(pick&&arr.indexOf(pick)>=0)sel.value=pick}
+  function accNames(){return lists.accts.map(function(a){return a.name})}
+  function readJson(file,cb,err){
+    if(!file)return;if(file.size>900000){err('That file is too large.');return}
+    var r=new FileReader();r.onload=function(){try{cb(JSON.parse(r.result))}catch(e){err('That file could not be read.')}};r.readAsText(file)
+  }
+  function setLists(j){
+    if(!j||j.format!=='tracker-lists'||!Array.isArray(j.accts))return false;
+    lists=j;save(KEY_L,j);return true
+  }
+  function show(){
+    $('#setup').hidden=!!lists;$('#main').hidden=!lists;if(!lists)return;
+    var cat=$('#cat').value;
+    opts($('#cat'),CATS().map(function(c){return c.name}),cat);subs();
+    opts($('#acc'),accNames(),$('#acc').value||lists.main_card);
+    opts($('#kind'),INCOME_KINDS,'Refund');
+    opts($('#iacc'),accNames(),$('#iacc').value||lists.salary_account||lists.main_bank);
+    opts($('#from'),accNames(),$('#from').value||lists.main_bank);
+    opts($('#to'),accNames(),$('#to').value||lists.main_card);
+    $('#listinfo').textContent='Lists made on '+String(lists.made||'').replace('T',' ')+'. Load a newer file here after you change categories or accounts on the Mac.';
+    render();
+  }
+  function subs(){
+    var c=CATS().filter(function(x){return x.name===$('#cat').value})[0];
+    opts($('#sub'),c?c.subs:[],c&&c.subs.length===1?c.subs[0]:$('#sub').value);
+  }
+  function tab(t){
+    type=t;
+    document.querySelectorAll('.tabs button').forEach(function(b){b.className=b.dataset.t===t?'on':''});
+    document.querySelectorAll('[data-for]').forEach(function(d){d.hidden=d.dataset.for!==t});
+    $('#msg').textContent='';
+  }
+  function describe(e){
+    if(e.type==='expense')return e.category+' / '+e.subcategory+' · '+e.account+(e.vendor?' · '+e.vendor:'');
+    if(e.type==='income')return 'Income '+e.kind+' · '+e.account;
+    return 'Transfer '+e.from+' to '+e.to;
+  }
+  function render(){
+    var L=$('#list');L.textContent='';
+    $('#count').textContent=entries.length?'('+entries.length+')':'';
+    if(!entries.length){var p=document.createElement('p');p.className='mut';p.textContent='Nothing waiting.';L.appendChild(p);return}
+    entries.slice().reverse().forEach(function(e){
+      var row=document.createElement('div');row.className='item';
+      var left=document.createElement('div');
+      var t=document.createElement('div');t.textContent='RM '+Number(e.amount).toFixed(2)+' · '+e.date;
+      var s=document.createElement('small');s.textContent=describe(e)+(e.note?' · '+e.note:'');
+      left.appendChild(t);left.appendChild(s);
+      var del=document.createElement('button');del.textContent='Remove';del.setAttribute('aria-label','Remove this entry');
+      del.onclick=function(){if(confirm('Remove this entry from the phone? It has not been sent if you have not imported it on the Mac.')){entries=entries.filter(function(x){return x.id!==e.id});save(KEY_E,entries);render()}};
+      row.appendChild(left);row.appendChild(del);L.appendChild(row);
+    });
+  }
+  function clean(s){return String(s||'').replace(/\s+/g,' ').trim()}
+  function check(e){
+    if(!/^\d{1,7}(\.\d{1,2})?$/.test(String(e.amount))||Number(e.amount)<=0)return 'Enter an amount above zero with at most 2 decimals.';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(e.date))return 'Pick a date.';
+    if(e.date>today())return 'The date cannot be in the future.';
+    if(e.date<firstOfLastMonth())return 'The date must be from last month or this month.';
+    if(e.type==='transfer'&&e.from===e.to)return 'Pick two different accounts.';
+    if(e.type==='expense'&&!e.subcategory)return 'Pick a subcategory.';
+    if(/[|\n\r]/.test((e.vendor||'')+(e.note||'')))return 'Do not use the | character in the vendor or note.';
+    return '';
+  }
+  $('#f').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var e={id:uid(),at:new Date().toISOString(),type:type,date:$('#date').value,amount:$('#amt').value.replace(/,/g,'').trim(),note:clean($('#note').value)};
+    if(type==='expense'){e.category=$('#cat').value;e.subcategory=$('#sub').value;e.account=$('#acc').value;e.vendor=clean($('#vendor').value)}
+    else if(type==='income'){e.kind=$('#kind').value;e.account=$('#iacc').value}
+    else{e.from=$('#from').value;e.to=$('#to').value}
+    var m=check(e);var msg=$('#msg');
+    if(m){msg.className='bad';msg.textContent=m;return}
+    entries.push(e);
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(x){}
+    if(!save(KEY_E,entries)){entries.pop();msg.className='bad';msg.textContent='This phone could not save the entry. Open this page in Safari, not in a preview.';return}
+    $('#amt').value='';$('#note').value='';$('#vendor').value='';
+    msg.className='ok';msg.textContent='Saved on this phone.';render();
+  });
+  function lines(){
+    return entries.map(function(e){
+      var p=e.type==='expense'?['E',e.date,e.amount,e.category,e.subcategory,e.account,e.vendor||'',e.note||'']
+        :e.type==='income'?['I',e.date,e.amount,e.kind,e.account,e.note||'']
+        :['T',e.date,e.amount,e.from,e.to,e.note||''];
+      return p.join('|');
+    }).join('\n');
+  }
+  $('#copy').onclick=function(){
+    var t=lines();if(!t){return}
+    var done=function(){$('#msg').className='ok';$('#msg').textContent='Copied. Paste it into the Phone capture box on the Mac.'};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback(t,done)})}else fallback(t,done);
+  };
+  function fallback(t,done){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}
+  $('#send').onclick=function(){
+    if(!entries.length){$('#msg').className='mut';$('#msg').textContent='Nothing to send.';return}
+    var stamp=today().replace(/-/g,'')+'-'+new Date().toTimeString().slice(0,5).replace(':','');
+    var name='phone-entries-'+stamp+'.json';
+    var body=JSON.stringify({format:'tracker-entries',version:1,made:new Date().toISOString(),entries:entries},null,1);
+    var file=null;try{file=new File([body],name,{type:'application/json'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+      navigator.share({files:[file],title:name}).catch(function(){});
+    }else{
+      var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+    }
+  };
+  $('#cat').addEventListener('change',subs);
+  document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
+  $('#listfile').onchange=function(){readJson(this.files[0],function(j){if(setLists(j))show();else $('#setmsg').textContent='That is not a lists file from the tracker.'},function(m){$('#setmsg').textContent=m})};
+  $('#listfile2').onchange=function(){readJson(this.files[0],function(j){if(setLists(j))show()},function(m){$('#listinfo').textContent=m})};
+  $('#conffile').onchange=function(){
+    readJson(this.files[0],function(j){
+      if(!j||j.format!=='tracker-confirm'||!Array.isArray(j.ids)){$('#confmsg').textContent='That is not a confirmation file from the tracker.';return}
+      var n=entries.length;entries=entries.filter(function(e){return j.ids.indexOf(e.id)<0});save(KEY_E,entries);
+      $('#confmsg').textContent=(n-entries.length)+' entries cleared.';render();
+    },function(m){$('#confmsg').textContent=m});
+  };
+  lists=load(KEY_L,null);if(lists&&!setLists(lists))lists=null;
+  entries=load(KEY_E,[]);if(!Array.isArray(entries))entries=[];
+  $('#date').value=today();$('#date').min=firstOfLastMonth();$('#date').max=today();
+  function banners(){
+    var standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+    $('#inst').hidden=!(lists&&!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent));
+    var o=$('#old'),days=0;
+    entries.forEach(function(e){if(e.at){var d=(Date.now()-Date.parse(e.at))/864e5;if(d>days)days=d}});
+    if(days>=3){o.hidden=false;o.textContent='Your oldest waiting entry is '+Math.floor(days)+' days old. Press Send to Mac soon, so a phone problem cannot lose it.'}else o.hidden=true;
+  }
+  var _render=render;render=function(){_render();banners()};
+  show();
+  if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
+})();
+</script>
+</body>
+</html>
