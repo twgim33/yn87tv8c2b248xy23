@@ -71,7 +71,7 @@ dialog p{margin:0 0 10px;white-space:pre-line}dialog input{width:100%}.dlgb{disp
 <div class="card"><div class="cardh"><h3 id="etitle">Add expense</h3><button class="x" id="ecancel" style="display:none" onclick="resetExpense()">Cancel the change</button></div>
 <div id="cats"></div><div id="sublab" class="gl" style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px"></div><div class="chips" id="subs"></div><div id="subhint"></div>
 <div class="row"><input id="amt" inputmode="decimal" class="num" placeholder="Amount (RM)" autocomplete="off"><input id="date" type="date"></div>
-<div class="lab">Paid with</div><div class="chips" id="types"></div><div class="chips" id="accts"></div>
+<div class="lab" style="border-top:1px solid var(--line);padding-top:10px">Paid with</div><div id="types"></div><div id="accts"></div>
 <div class="row"><input id="vendor" list="vl" maxlength="60" placeholder="Vendor (optional)" style="flex:1 1 150px" autocomplete="off"><datalist id="vl"></datalist><input id="note" maxlength="200" placeholder="Note (optional)" style="flex:1 1 150px" autocomplete="off"></div>
 <button class="go wide" id="esave" onclick="saveExpense()">Save expense</button><div class="msg" id="emsg" role="status"></div>
 </div>
@@ -193,7 +193,7 @@ function accountChips(el,sel,onpick,types){
 }
 
 /* Expense */
-let ex={cat:'',sub:'',acct:'',type:'',editing:''};
+let ex={cat:'',sub:'',acct:null,type:'',editing:''};
 function expUI(){
   const C=catByName(ex.cat);
   if(C&&C.subs.length===1)ex.sub=C.subs[0];
@@ -202,20 +202,21 @@ function expUI(){
   $('#sublab').style.display=C?'':'none';$('#sublab').textContent=C?(ex.sub?'Subcategory of '+C.name:'Next, choose the subcategory of '+C.name):'';
   $('#subs').innerHTML=C?C.subs.map(s=>`<button class="chip sm${s===ex.sub?' on':''}" onclick="pickSub(${JSON.stringify(s).replace(/"/g,'&quot;')})">${esc(s)}</button>`).join(''):'';
   $('#subhint').textContent=C&&ex.sub&&C.hints&&C.hints[ex.sub]?C.hints[ex.sub]:'';
-  const A=L().accts;
+  const A=L().accts,q=s=>JSON.stringify(s).replace(/"/g,'&quot;');
   if(!A.length){$('#types').innerHTML='<span class="mut" style="font-size:14px">No payment methods yet. Open the lists file from the Mac under the Send tab.</span>';$('#accts').innerHTML=''}
   else{
-    if(!ex.acct||!acctByName(ex.acct)){const d=acctByName(L().main_card)||A[0];ex.acct=d.name;ex.type=d.type}
-    $('#types').innerHTML=[...new Set(A.map(a=>a.type))].map(t=>`<button class="chip${t===ex.type?' on':''}" onclick="pickType('${esc(t)}')">${esc(t)}</button>`).join('');
-    const T=A.filter(a=>a.type===ex.type);
-    $('#accts').innerHTML=T.length>1?T.map(a=>`<button class="chip sm${a.name===ex.acct?' on':''}" onclick="pickAcct(${JSON.stringify(a.name).replace(/"/g,'&quot;')})">${esc(a.name)}</button>`).join(''):'';
+    if(ex.acct===null||(ex.acct&&!acctByName(ex.acct))){const d=acctByName(L().main_card)||A[0];ex.acct=d.name}
+    const P=ex.acct&&acctByName(ex.acct);ex.type=P?P.type:'';
+    $('#types').innerHTML=P?`<div class="gl">${esc(P.type)}</div><div class="chips" style="align-items:center"><button class="chip on" onclick="pickAcct('')">${esc(P.name)} &#10005;</button><button class="x" onclick="pickAcct('')">change payment method</button></div>`
+      :[...new Set(A.map(a=>a.type))].map(t=>`<div class="gl">${esc(t)}</div><div class="chips">${A.filter(a=>a.type===t).map(a=>`<button class="chip" onclick="pickAcct(${q(a.name)})">${esc(a.name)}</button>`).join('')}</div>`).join('');
+    $('#accts').innerHTML='';
   }
   $('#vl').innerHTML=Object.keys(S.vendors).slice(0,300).map(v=>`<option value="${esc(v)}">`).join('');
 }
-function pickCat(n){ex.cat=n;ex.sub='';expUI()}
-function pickSub(n){ex.sub=n;expUI()}
+function pickCat(n){$('#emsg').textContent='';ex.cat=n;ex.sub='';expUI()}
+function pickSub(n){$('#emsg').textContent='';ex.sub=n;expUI()}
 function pickType(t){ex.type=t;const T=L().accts.filter(a=>a.type===t);if(!T.some(a=>a.name===ex.acct))ex.acct=T.length?T[0].name:'';expUI()}
-function pickAcct(n){ex.acct=n;expUI()}
+function pickAcct(n){$('#emsg').textContent='';ex.acct=n;expUI()}
 $('#vendor').addEventListener('change',e=>{const v=S.vendors[clean(e.target.value)];if(v&&!ex.cat&&catByName(v.c)&&catByName(v.c).subs.includes(v.s)){ex.cat=v.c;ex.sub=v.s;if(acctByName(v.a)){ex.acct=v.a;ex.type=acctByName(v.a).type}expUI()}});
 function resetExpense(keep){ex.cat=ex.sub='';ex.editing='';['#amt','#vendor','#note'].forEach(s=>$(s).value='');$('#emsg').textContent='';$('#etitle').textContent='Add expense';$('#esave').textContent='Save expense';$('#ecancel').style.display='none';if(!keep)$('#date').value=today();expUI()}
 function saveExpense(){
