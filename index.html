@@ -140,11 +140,12 @@ const today=()=>iso(new Date());
 const earliest=()=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()-1,1))};
 const deadline=date=>{const [y,m]=date.split('-').map(Number);return iso(new Date(y,m+1,0))};
 const dayName=s=>{const d=new Date(s+'T00:00:00');return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()+1]};
+const q=n=>esc(JSON.stringify(String(n)));
 const dot=g=>`<span class="dot" style="background:${GC[g]||'#888780'}"></span>`;
 
-let S={v:1,lists:null,entries:[],vendors:{},lastBackup:'',lastSent:''},saveOk=true;
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1&&Array.isArray(j.entries))S=Object.assign(S,j)}catch(e){saveOk=false}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true;return true}catch(e){saveOk=false;uiSay('This phone could not save the entry. Storage may be full or blocked. Download a backup now.');return false}}
+let S={v:1,lists:null,entries:[],vendors:{},lastBackup:'',lastSent:''},saveOk=true,locked=false;
+function load(){let raw=null;try{raw=localStorage.getItem(KEY);const j=JSON.parse(raw||'null');if(j&&j.v===1&&Array.isArray(j.entries))S=Object.assign(S,j);else if(raw)throw 0}catch(e){locked=false;try{if(raw)localStorage.setItem(KEY+'-unreadable-'+Date.now(),raw)}catch(x){locked=true}saveOk=!locked}}
+function save(){if(locked){uiSay('Saved data on this phone could not be read or copied, so nothing new is saved to protect it. Download a backup first.');return false}try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true;return true}catch(e){saveOk=false;uiSay('This phone could not save the entry. Storage may be full or blocked. Download a backup now.');return false}}
 const L=()=>S.lists||DEFAULTS;
 
 const FIRST_OK=/[A-Za-z0-9\u3400-\u4dbf\u4e00-\u9fff]/;
@@ -189,7 +190,7 @@ function accountChips(el,sel,onpick,types){
   const A=L().accts.filter(a=>!types||types.includes(a.type));
   if(!A.length){$(el).innerHTML='<span class="mut" style="font-size:14px">No payment methods yet. Open the lists file from the Mac under the Send tab.</span>';return}
   const T=[...new Set(A.map(a=>a.type))];
-  $(el).innerHTML=T.map(t=>`<div style="width:100%"><div class="gl">${esc(t)}</div><div class="chips">${A.filter(a=>a.type===t).map(a=>`<button class="chip sm${a.name===sel?' on':''}" onclick="${onpick}(${JSON.stringify(a.name).replace(/"/g,'&quot;')})">${esc(a.name)}</button>`).join('')}</div></div>`).join('');
+  $(el).innerHTML=T.map(t=>`<div style="width:100%"><div class="gl">${esc(t)}</div><div class="chips">${A.filter(a=>a.type===t).map(a=>`<button class="chip sm${a.name===sel?' on':''}" onclick="${onpick}(${q(a.name)})">${esc(a.name)}</button>`).join('')}</div></div>`).join('');
 }
 
 /* Expense */
@@ -198,11 +199,11 @@ function expUI(){
   const C=catByName(ex.cat);
   if(C&&C.subs.length===1)ex.sub=C.subs[0];
   $('#cats').innerHTML=C?`<div class="gl">${dot(C.grp)}${esc(C.grp||'')}</div><div class="chips" style="align-items:center"><button class="chip on" onclick="pickCat('')">${esc(C.name)} &#10005;</button><button class="x" onclick="pickCat('')">change category</button></div>`
-    :groups().map(([g,Ls])=>`<div class="gl">${dot(g)}${esc(g)}</div><div class="chips">${Ls.map(c=>`<button class="chip" onclick="pickCat(${JSON.stringify(c.name).replace(/"/g,'&quot;')})">${esc(c.name)}</button>`).join('')}</div>`).join('');
+    :groups().map(([g,Ls])=>`<div class="gl">${dot(g)}${esc(g)}</div><div class="chips">${Ls.map(c=>`<button class="chip" onclick="pickCat(${q(c.name)})">${esc(c.name)}</button>`).join('')}</div>`).join('');
   $('#sublab').style.display=C?'':'none';$('#sublab').textContent=C?(ex.sub?'Subcategory of '+C.name:'Next, choose the subcategory of '+C.name):'';
-  $('#subs').innerHTML=C?C.subs.map(s=>`<button class="chip sm${s===ex.sub?' on':''}" onclick="pickSub(${JSON.stringify(s).replace(/"/g,'&quot;')})">${esc(s)}</button>`).join(''):'';
+  $('#subs').innerHTML=C?C.subs.map(s=>`<button class="chip sm${s===ex.sub?' on':''}" onclick="pickSub(${q(s)})">${esc(s)}</button>`).join(''):'';
   $('#subhint').textContent=C&&ex.sub&&C.hints&&C.hints[ex.sub]?C.hints[ex.sub]:'';
-  const A=L().accts,q=s=>JSON.stringify(s).replace(/"/g,'&quot;');
+  const A=L().accts;
   if(!A.length){$('#types').innerHTML='<span class="mut" style="font-size:14px">No payment methods yet. Open the lists file from the Mac under the Send tab.</span>';$('#accts').innerHTML=''}
   else{
     if(ex.acct===null||(ex.acct&&!acctByName(ex.acct))){const d=acctByName(L().main_card)||A[0];ex.acct=d.name}
@@ -211,11 +212,10 @@ function expUI(){
       :[...new Set(A.map(a=>a.type))].map(t=>`<div class="gl">${esc(t)}</div><div class="chips">${A.filter(a=>a.type===t).map(a=>`<button class="chip" onclick="pickAcct(${q(a.name)})">${esc(a.name)}</button>`).join('')}</div>`).join('');
     $('#accts').innerHTML='';
   }
-  $('#vl').innerHTML=Object.keys(S.vendors).slice(0,300).map(v=>`<option value="${esc(v)}">`).join('');
+  $('#vl').innerHTML=Object.keys(S.vendors).reverse().slice(0,300).map(v=>`<option value="${esc(v)}">`).join('');
 }
 function pickCat(n){$('#emsg').textContent='';ex.cat=n;ex.sub='';expUI()}
 function pickSub(n){$('#emsg').textContent='';ex.sub=n;expUI()}
-function pickType(t){ex.type=t;const T=L().accts.filter(a=>a.type===t);if(!T.some(a=>a.name===ex.acct))ex.acct=T.length?T[0].name:'';expUI()}
 function pickAcct(n){$('#emsg').textContent='';ex.acct=n;expUI()}
 $('#vendor').addEventListener('change',e=>{const v=S.vendors[clean(e.target.value)];if(v&&!ex.cat&&catByName(v.c)&&catByName(v.c).subs.includes(v.s)){ex.cat=v.c;ex.sub=v.s;if(acctByName(v.a)){ex.acct=v.a;ex.type=acctByName(v.a).type}expUI()}});
 function resetExpense(keep){ex.cat=ex.sub='';ex.editing='';['#amt','#vendor','#note'].forEach(s=>$(s).value='');$('#emsg').textContent='';$('#etitle').textContent='Add expense';$('#esave').textContent='Save expense';$('#ecancel').style.display='none';if(!keep)$('#date').value=today();expUI()}
@@ -227,7 +227,7 @@ function saveExpense(){
     const e={type:'expense',date:vDate($('#date').value),amount:vAmount($('#amt').value),category:ex.cat,subcategory:ex.sub,account:ex.acct,vendor:vText($('#vendor').value,'The vendor',60),note:vText($('#note').value,'The note',200)};
     const raw=$('#amt').value.trim();if(raw&&!/^\d+(\.\d+)?$/.test(raw.replace(/,/g,'')))e.note=vText((e.note?e.note+' \u00b7 ':'')+'Formula: '+raw.replace(/^=/,'').replace(/[\s,]/g,''),'The note',200);
     put(e,ex.editing);
-    if(e.vendor)S.vendors[e.vendor]={c:e.category,s:e.subcategory,a:e.account};
+    if(e.vendor){delete S.vendors[e.vendor];S.vendors[e.vendor]={c:e.category,s:e.subcategory,a:e.account};const k=Object.keys(S.vendors);if(k.length>500)delete S.vendors[k[0]]}
     if(!save())return;
     toast(ex.editing?'Change saved':'Saved \u00b7 '+rm(+e.amount));const d=$('#date').value;resetExpense(true);$('#date').value=d;refreshBadge();
   }catch(m){$('#emsg').textContent=typeof m==='string'?m:'Something went wrong.'}
@@ -242,7 +242,7 @@ let inc={kind:'',acct:'',editing:''};
 function incUI(){
   const K=(L().income_kinds||[]).filter(k=>k!=='Reimbursement');
   if(!K.includes(inc.kind))inc.kind=K[0]||'';
-  $('#ikinds').innerHTML=K.map(k=>`<button class="chip${k===inc.kind?' on':''}" onclick="pickKind(${JSON.stringify(k).replace(/"/g,'&quot;')})">${esc(k)}</button>`).join('');
+  $('#ikinds').innerHTML=K.map(k=>`<button class="chip${k===inc.kind?' on':''}" onclick="pickKind(${q(k)})">${esc(k)}</button>`).join('');
   if(!inc.acct||!acctByName(inc.acct))inc.acct=(inc.kind==='Salary'&&acctByName(L().salary_account)?L().salary_account:acctByName(L().main_bank)?L().main_bank:'');
   accountChips('#iaccts',inc.acct,'pickIacct');
 }
@@ -345,9 +345,10 @@ function openFile(inp){
     uiSay('This is not a lists file or a confirmation file from the Mac app.');
   };r.readAsText(f);
 }
-function useLists(j){
-  const cats=j.cats.filter(c=>c&&typeof c.name==='string'&&Array.isArray(c.subs)).map(c=>({name:c.name,grp:c.grp||(DEFAULTS.cats.find(d=>d.name===c.name)||{}).grp||'Savings and other',subs:c.subs.filter(s=>typeof s==='string'),hints:c.hints||(DEFAULTS.cats.find(d=>d.name===c.name)||{}).hints||{}}));
-  S.lists={made:j.made||'',groups:j.groups||DEFAULTS.groups,cats,accts:j.accts.filter(a=>a&&typeof a.name==='string'),income_kinds:Array.isArray(j.income_kinds)?j.income_kinds:['Salary'],main_bank:j.main_bank||'',main_card:j.main_card||'',salary_account:j.salary_account||''};
+function useLists(j,quiet){
+  const cats=j.cats.filter(c=>c&&str(c.name,40)&&Array.isArray(c.subs)).map(c=>({name:c.name,grp:(typeof c.grp==='string'&&c.grp)||(DEFAULTS.cats.find(d=>d.name===c.name)||{}).grp||'Savings and other',subs:c.subs.filter(s=>str(s,40)),hints:(c.hints&&typeof c.hints==='object'&&c.hints)||(DEFAULTS.cats.find(d=>d.name===c.name)||{}).hints||{}}));
+  S.lists={made:j.made||'',groups:j.groups||DEFAULTS.groups,cats,accts:j.accts.filter(a=>a&&str(a.name,40)&&str(a.type,20)).map(a=>({name:a.name,type:a.type})),income_kinds:Array.isArray(j.income_kinds)?j.income_kinds.filter(k=>str(k,40)):['Salary'],main_bank:str(j.main_bank,40)?j.main_bank:'',main_card:str(j.main_card,40)?j.main_card:'',salary_account:str(j.salary_account,40)?j.salary_account:''};
+  if(quiet)return;
   if(!save())return;
   const bad=S.entries.filter(problem).length;
   uiSay('Lists updated: '+cats.length+' categories and '+S.lists.accts.length+' payment methods.'+(bad?'\n\n'+bad+(bad===1?' waiting entry uses a name':' waiting entries use names')+' that changed. Check them on the Entries tab.':''));
@@ -363,14 +364,23 @@ async function backup(){
   const ok=await download({format:'capture-backup',version:1,made:new Date().toISOString(),state:S},'capture-backup-'+stamp()+'.json');
   if(ok){S.lastBackup=new Date().toISOString();save();syncUI();toast('Backup ready')}
 }
+const ID_OK=/^[A-Za-z0-9_-]{8,64}$/,AMT_OK=/^\d{1,7}\.\d{2}$/,DATE_OK=/^\d{4}-\d{2}-\d{2}$/;
+const str=(x,n)=>typeof x==='string'&&x.length<=n;
+function validEntry(e){
+  if(!e||typeof e!=='object'||!ID_OK.test(e.id||'')||!DATE_OK.test(e.date||'')||!AMT_OK.test(e.amount||'')||!str(e.note||'',200)||!str(e.created||'',40))return false;
+  if(e.type==='expense')return [e.category,e.subcategory,e.account].every(x=>str(x,40)&&x)&&str(e.vendor||'',60);
+  if(e.type==='income')return str(e.kind,40)&&e.kind&&str(e.account,40)&&e.account;
+  if(e.type==='transfer')return str(e.from,40)&&e.from&&str(e.to,40)&&e.to;
+  return false;
+}
 function restore(inp){
   const f=inp.files[0];inp.value='';if(!f)return;
   const r=new FileReader();r.onload=async()=>{
     let j;try{j=JSON.parse(r.result)}catch(e){uiSay('This is not a backup file.');return}
     if(!j||j.format!=='capture-backup'||!j.state||!Array.isArray(j.state.entries)){uiSay('This is not a backup file from this page.');return}
-    const have=new Set(S.entries.map(e=>e.id)),add=j.state.entries.filter(e=>e&&e.id&&!have.has(e.id));
-    if(!await uiOk('The backup from '+(j.made||'').slice(0,10)+' has '+j.state.entries.length+(j.state.entries.length===1?' entry. ':' entries. ')+(add.length===j.state.entries.length?(add.length===1?'It is':'All of them are'):add.length+' of them are')+' not on this phone and will be added. Entries already here are kept.','Restore'))return;
-    S.entries=S.entries.concat(add);if(!S.lists&&j.state.lists)S.lists=j.state.lists;S.vendors=Object.assign({},j.state.vendors||{},S.vendors);
+    const have=new Set(S.entries.map(e=>e.id)),add=j.state.entries.filter(e=>validEntry(e)&&!have.has(e.id)),skipped=j.state.entries.length-j.state.entries.filter(validEntry).length;
+    if(!await uiOk('The backup from '+(j.made||'').slice(0,10)+' has '+j.state.entries.length+(j.state.entries.length===1?' entry. ':' entries. ')+(add.length===j.state.entries.length?(add.length===1?'It is':'All of them are'):add.length+' of them are')+' not on this phone and will be added. Entries already here are kept.'+(skipped?' '+skipped+' damaged '+(skipped===1?'entry is':'entries are')+' skipped.':''),'Restore'))return;
+    S.entries=S.entries.concat(add);if(!S.lists&&j.state.lists&&Array.isArray(j.state.lists.cats)&&Array.isArray(j.state.lists.accts))useLists(Object.assign({format:'tracker-lists'},j.state.lists),true);if(j.state.vendors&&typeof j.state.vendors==='object')for(const [k,v] of Object.entries(j.state.vendors))if(typeof k==='string'&&k.length<=60&&v&&typeof v==='object')S.vendors[k]={c:String(v.c||''),s:String(v.s||''),a:String(v.a||'')};
     if(save()){renderAll();toast(add.length+(add.length===1?' entry':' entries')+' restored')}
   };r.readAsText(f);
 }
@@ -391,8 +401,11 @@ function syncUI(){
 function renderAll(){expUI();incUI();trUI();listUI();syncUI();refreshBadge()}
 
 document.addEventListener('change',e=>{const el=e.target;if(!el.classList.contains('num'))return;const raw=el.value.trim();if(!raw)return;const v=calc(raw);if(isNaN(v)){toast('Enter a number or a simple formula, for example =23+6+16',true);return}if(!/^\d+(\.\d+)?$/.test(raw))toast(raw.replace(/^=/,'')+' = '+v.toFixed(2))},true);
+window.addEventListener('storage',e=>{if(e.key===KEY){load();renderAll();toast('Updated from another window')}});
 load();
-['#date','#idate','#tdate'].forEach(s=>{$(s).value=today();$(s).max=today();$(s).min=earliest()});
+function dateLimits(){['#date','#idate','#tdate'].forEach(s=>{$(s).max=today();$(s).min=earliest();if(!$(s).value||$(s).value>today())$(s).value=today()})}
+['#date','#idate','#tdate'].forEach(s=>$(s).value=today());dateLimits();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){dateLimits();refreshBadge()}});
 renderAll();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(p=>{$('#persist').textContent=p?'This browser has agreed to keep the data.':''}).catch(()=>{});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
