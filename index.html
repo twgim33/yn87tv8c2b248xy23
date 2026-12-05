@@ -1,244 +1,398 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'">
-<meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Capture">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0a6cff">
+<meta name="apple-mobile-web-app-title" content="Capture">
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10151b" media="(prefers-color-scheme: dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Expense capture</title>
 <style>
-:root{--bg:#fff;--fg:#1d1d1f;--mut:#6e6e73;--line:#d2d2d7;--acc:#0a6cff;--bad:#c4201b;--ok:#1a7f37;--card:#f5f5f7}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#f5f5f7;--mut:#98989d;--line:#38383a;--acc:#4d9aff;--bad:#ff6961;--ok:#4cd964;--card:#1c1c1e}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 -apple-system,system-ui,sans-serif;padding:16px;padding-bottom:60px;max-width:560px;margin-inline:auto}
-h1{font-size:22px;margin:4px 0 12px}h2{font-size:17px;margin:22px 0 8px}
-.mut{color:var(--mut);font-size:14px}.bad{color:var(--bad)}.ok{color:var(--ok)}
-.tabs{display:flex;gap:6px;margin-bottom:12px}
-.tabs button{flex:1;padding:10px 4px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;font:inherit}
-.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-label{display:block;font-size:14px;color:var(--mut);margin:10px 0 3px}
-input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px}
-button.go{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:600}
-button.sec{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1 1 140px}
-.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.item small{color:var(--mut)}.item button{border:0;background:none;color:var(--bad);font:inherit;padding:0 4px}
-.box{background:var(--card);border-radius:12px;padding:12px;margin:12px 0}
-[hidden]{display:none!important}
-</style>
-</head>
-<body>
-<h1>Expense capture</h1>
-<div id="inst" class="box" hidden><b>Add this page to your Home Screen</b>
-  <p class="mut" style="margin:6px 0 0">Tap the Share button in Safari, then Add to Home Screen. Open it from that icon from now on. A page opened as an icon keeps its saved entries far more reliably than one opened as a tab.</p></div>
-<div id="old" class="box" hidden></div>
-<p class="mut">Entries are saved on this phone only. This page makes no network connections. Send the entries file to your Mac by AirDrop.</p>
+:root{--bg:#f4f6f8;--fg:#121a24;--mut:#5d6b7a;--line:#d9dfe6;--acc:#2457c5;--bad:#c4411f;--warn:#a15c07;--card:#fff;--shadow:0 1px 2px rgba(16,24,40,.05);color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#10151b;--fg:#e8edf2;--mut:#8d9aa8;--line:#26303b;--acc:#7aa2f7;--bad:#f08a6c;--warn:#e0a855;--card:#161c23;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(90px + env(safe-area-inset-bottom))}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 8px}
+header.top h1{margin:0;font-size:20px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mut);white-space:nowrap}
+.pill.on{border-color:var(--acc);color:var(--acc)}.pill.warn{border-color:var(--warn);color:var(--warn)}
+.freeze{position:sticky;top:0;z-index:6;background:var(--bg);margin:0 -12px 12px;padding:6px 12px 0}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:9px 8px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.cardh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.cardh h3{margin:0;font-size:15px;font-weight:600}
+.lab{font-size:13px;color:var(--mut);margin:10px 0 5px}
+.gl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin:8px 0 4px;letter-spacing:.02em}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.chips,.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:5px 10px;border-radius:7px;font:inherit;font-size:14px;line-height:1.4;cursor:pointer;min-height:34px}
+.chip.sm{padding:4px 9px;font-size:13px;min-height:30px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 9px;min-width:0;height:38px}
+input:focus,select:focus{border-color:var(--acc);outline:none}
+input[type=date]{min-width:140px}
+#amt,#iamt,#tamt{font-size:20px;font-weight:600;flex:1 1 140px;height:44px}
+.go{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:0 18px;height:42px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.go.wide{width:100%}
+.x{background:none;border:0;color:var(--mut);cursor:pointer;font:inherit;font-size:13px;padding:4px;text-decoration:underline}
+.mut{color:var(--mut)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+#subhint,.hint{font-size:13px;color:var(--mut);margin:-2px 0 8px}
+.msg{color:var(--bad);font-size:14px;min-height:0;margin-top:4px}
+.day{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);padding:12px 0 4px;border-bottom:1px solid var(--line)}.day b{color:var(--fg);font-weight:600}.day:first-child{padding-top:0}
+.ent{display:grid;grid-template-columns:12px 1fr auto 34px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.ent small{color:var(--mut);font-size:12.5px}.ent .ea{text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:4px;color:var(--mut);vertical-align:1px}.tag.warn{border-color:var(--warn);color:var(--warn)}.tag.ok{border-color:var(--acc);color:var(--acc)}
+.menu{position:relative}.ent:has(details.menu[open]){position:relative;z-index:30}
+.menu>summary{list-style:none;width:32px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:18px;cursor:pointer}.menu>summary::-webkit-details-marker{display:none}.menu[open]>summary{background:var(--line);color:var(--fg)}
+.menu>div{position:absolute;right:0;top:32px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:4px;min-width:150px}
+.menu>div button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:10px 12px;font:inherit;font-size:15px;color:var(--fg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px}.stat small{display:block;color:var(--mut);font-size:12px}.stat b{font-size:17px}
+.step{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;margin:4px 0 14px}.step i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.step p{margin:2px 0 8px;font-size:14px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+.box{border:1px solid var(--warn);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+dialog{border:0;border-radius:14px;padding:18px;width:min(440px,92vw);background:var(--card);color:var(--fg)}dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog p{margin:0 0 10px;white-space:pre-line}dialog input{width:100%}.dlgb{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.err{color:var(--bad);font-size:13px;min-height:1em;margin:0}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:9px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:90vw}#toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{background:var(--bad);color:#fff}
+.fbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.fbar input{flex:1 1 140px;height:36px;font-size:15px}
+</style></head><body><main>
+<header class="top"><h1>Expense capture</h1><span class="pill" id="badge">0 waiting</span></header>
+<div class="freeze"><nav class="tabs" role="tablist">
+<button class="tab on" data-t="exp" onclick="tab('exp')">Expense</button><button class="tab" data-t="inc" onclick="tab('inc')">Income</button><button class="tab" data-t="tr" onclick="tab('tr')">Transfer</button><button class="tab" data-t="list" onclick="tab('list')">Entries</button><button class="tab" data-t="sync" onclick="tab('sync')">Send</button>
+</nav></div>
+<div id="warnbox"></div>
 
-<div id="setup" class="box" hidden>
-  <b>First step</b>
-  <p class="mut" style="margin:6px 0 8px">Load the file phone-lists.json that you downloaded from the tracker on your Mac. It holds your categories and accounts.</p>
-  <input type="file" id="listfile" accept=".json,application/json" aria-label="Lists file">
-  <p id="setmsg" class="bad mut" role="status"></p>
+<section class="tp" id="tab-exp">
+<div class="card"><div class="cardh"><h3 id="etitle">Add expense</h3><button class="x" id="ecancel" style="display:none" onclick="resetExpense()">Cancel the change</button></div>
+<div id="cats"></div><div id="sublab" class="gl" style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px"></div><div class="chips" id="subs"></div><div id="subhint"></div>
+<div class="row"><input id="amt" inputmode="decimal" class="num" placeholder="Amount (RM)" autocomplete="off"><input id="date" type="date"></div>
+<div class="lab">Paid with</div><div class="chips" id="types"></div><div class="chips" id="accts"></div>
+<div class="row"><input id="vendor" list="vl" maxlength="60" placeholder="Vendor (optional)" style="flex:1 1 150px" autocomplete="off"><datalist id="vl"></datalist><input id="note" maxlength="200" placeholder="Note (optional)" style="flex:1 1 150px" autocomplete="off"></div>
+<button class="go wide" id="esave" onclick="saveExpense()">Save expense</button><div class="msg" id="emsg" role="status"></div>
 </div>
+</section>
 
-<div id="main" hidden>
-  <div class="tabs" role="tablist">
-    <button class="on" data-t="expense" role="tab">Expense</button>
-    <button data-t="income" role="tab">Income</button>
-    <button data-t="transfer" role="tab">Transfer</button>
-  </div>
-  <form id="f" autocomplete="off">
-    <label for="date">Date</label><input type="date" id="date" required>
-    <label for="amt">Amount (RM)</label><input id="amt" inputmode="decimal" placeholder="0.00" required>
-    <div data-for="expense">
-      <label for="cat">Category</label><select id="cat"></select>
-      <label for="sub">Subcategory</label><select id="sub"></select>
-      <label for="acc">Payment method</label><select id="acc"></select>
-      <label for="vendor">Vendor (optional)</label><input id="vendor" maxlength="60">
-    </div>
-    <div data-for="income" hidden>
-      <label for="kind">Income category</label><select id="kind"></select>
-      <label for="iacc">Received into</label><select id="iacc"></select>
-    </div>
-    <div data-for="transfer" hidden>
-      <label for="from">From</label><select id="from"></select>
-      <label for="to">To</label><select id="to"></select>
-    </div>
-    <label for="note">Note (optional)</label><input id="note" maxlength="200">
-    <button class="go" type="submit">Save on this phone</button>
-    <p id="msg" class="mut" role="status"></p>
-  </form>
-
-  <h2>Waiting to send <span id="count" class="mut"></span></h2>
-  <div id="list"></div>
-  <div class="row">
-    <button class="sec" id="send">Send to Mac</button>
-    <button class="sec" id="copy">Copy as text lines</button>
-  </div>
-  <p class="mut">Send to Mac opens the share sheet. Choose AirDrop, then your Mac. If the share sheet is not offered, the file is saved to your Downloads instead.</p>
-
-  <h2>After the Mac has imported</h2>
-  <p class="mut" style="margin:0 0 6px">Load phone-confirm.json from the Mac to clear the entries that were taken.</p>
-  <input type="file" id="conffile" accept=".json,application/json" aria-label="Confirmation file">
-  <p id="confmsg" class="mut" role="status"></p>
-
-  <h2>Lists</h2>
-  <p class="mut" id="listinfo"></p>
-  <input type="file" id="listfile2" accept=".json,application/json" aria-label="Replace lists file">
+<section class="tp" id="tab-inc" hidden>
+<div class="card"><div class="cardh"><h3 id="ititle">Record income</h3><button class="x" id="icancel" style="display:none" onclick="resetIncome()">Cancel the change</button></div>
+<div class="lab">Income category</div><div class="chips" id="ikinds"></div>
+<div class="row"><input id="iamt" inputmode="decimal" class="num" placeholder="Amount (RM)" autocomplete="off"><input id="idate" type="date"></div>
+<div class="lab">Received into</div><div class="chips" id="iaccts"></div>
+<div class="row"><input id="inote" maxlength="200" placeholder="Source or note (optional)" style="flex:1 1 200px" autocomplete="off"></div>
+<button class="go wide" id="isave" onclick="saveIncome()">Save income</button><div class="msg" id="imsg" role="status"></div>
 </div>
+</section>
 
+<section class="tp" id="tab-tr" hidden>
+<div class="card"><div class="cardh"><h3 id="ttitle">Record a transfer</h3><button class="x" id="tcancel" style="display:none" onclick="resetTransfer()">Cancel the change</button></div>
+<div class="lab">From</div><div class="chips" id="tfrom"></div>
+<div class="lab">To</div><div class="chips" id="tto"></div>
+<div class="row"><input id="tamt" inputmode="decimal" class="num" placeholder="Amount (RM)" autocomplete="off"><input id="tdate" type="date"></div>
+<div class="row"><input id="tnote" maxlength="200" placeholder="Note (optional)" style="flex:1 1 200px" autocomplete="off"></div>
+<button class="go wide" id="tsave" onclick="saveTransfer()">Save transfer</button><div class="msg" id="tmsg" role="status"></div>
+</div>
+</section>
+
+<section class="tp" id="tab-list" hidden>
+<div class="card"><div class="cardh"><h3>Waiting for the Mac</h3><span class="mut" style="font-size:13px" id="lsum"></span></div>
+<div class="fbar"><input id="fq" placeholder="Search vendor, note or category" autocomplete="off" oninput="listUI()"></div>
+<div id="list"></div>
+<p class="note">These entries live only on this phone until the Mac confirms them. You can still edit or delete them here.</p>
+</div>
+</section>
+
+<section class="tp" id="tab-sync" hidden>
+<div class="card"><div class="cardh"><h3>Send to the Mac</h3></div>
+<div class="stats"><div class="stat"><small>Waiting</small><b id="sw">0</b></div><div class="stat"><small>Sent, not confirmed</small><b id="ss">0</b></div><div class="stat"><small>Last backup</small><b id="sb" style="font-size:14px">Never</b></div></div>
+<div class="step"><i>1</i><div><b>Send the entries file</b><p>Share it to your Mac by AirDrop. Nothing goes over the internet.</p><button class="go" onclick="sendEntries()">Send entries file</button></div></div>
+<div class="step"><i>2</i><div><b>Import it on the Mac</b><p>In the Mac app, open Settings, then Export and import, choose the file, check the preview and import.</p></div></div>
+<div class="step"><i>3</i><div><b>Open the confirmation here</b><p>The Mac gives you a confirmation file. AirDrop it back and open it here to clear the entries that are done.</p><button class="chip" onclick="$('#ffile').click()">Open a file from the Mac</button></div></div>
+<input type="file" id="ffile" accept=".json,application/json" hidden onchange="openFile(this)">
+</div>
+<div class="card"><div class="cardh"><h3>Lists from the Mac</h3></div>
+<div id="lstat" class="mut" style="font-size:14px"></div>
+<p class="note">On the Mac, open Export and import and choose Download the lists for the phone. AirDrop the file here and open it with the button above. Do this again after you add or rename a category or payment method.</p>
+</div>
+<div class="card"><div class="cardh"><h3>Backup on this phone</h3></div>
+<p class="note" style="margin:0 0 10px">Entries are kept in this browser only. iOS can clear website data that has not been used for a while, so back up when you have entries waiting, and open this page from the Home Screen icon.</p>
+<div class="row"><button class="chip" onclick="backup()">Download backup</button><button class="chip" onclick="$('#rfile').click()">Restore from backup</button></div>
+<input type="file" id="rfile" accept=".json,application/json" hidden onchange="restore(this)">
+<p class="note" id="persist"></p>
+</div>
+</section>
+</main>
+<dialog id="dlg"><form method="dialog" id="dlgf"><p id="dlgm"></p><div id="dlgi"></div><p id="dlge" class="err"></p><div class="dlgb"><button type="button" class="chip" id="dlgc">Cancel</button><button class="go" id="dlgo" value="ok">OK</button></div></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
-(function(){
-  var KEY_L='trk.lists',KEY_E='trk.entries';
-  var $=function(s){return document.querySelector(s)};
-  // Built in, so the phone still works if its saved lists are lost. A lists file from the Mac replaces the expense categories. Income is Refund only.
-  var DEFAULT_CATS=[{"name":"Groceries","subs":["Fresh food","Drinks and snacks"]},{"name":"Eating out","subs":["Restaurant and cafe","Food delivery","Drinks and snacks"]},{"name":"Household","subs":["Cleaning supplies","Kitchen and home items","Stationery","Toiletries and sanitary items"]},{"name":"Personal care","subs":["Skin care products","Skin care treatments","Hair services","Hair and scalp products","Body care","Health products"]},{"name":"Transportation","subs":["Petrol","Taxi and ride hailing","Parking and toll","Car maintenance","Road tax (including car insurance)"]},{"name":"Loans","subs":["Housing loan","Renovation loan","Car loan","Credit card balance conversion"]},{"name":"Housing","subs":["Fire insurance","Management and sinking fee","Electricity","Water","Assessment tax","Sewage fee"]},{"name":"Insurance","subs":["Medical card","Life insurance","MLTA"]},{"name":"Internet and phone","subs":["Mobile network","Home fibre network"]},{"name":"Memberships and subscriptions","subs":["Professional membership","Gym","Software and AI","Streaming"]},{"name":"Tax and fees","subs":["Income tax","Credit card annual tax and fee"]},{"name":"Investments","subs":["Unit trust"]},{"name":"Leisure","subs":["Entertainment","Taxi and ride hailing"]},{"name":"Travel local","subs":["Flights","Trains and buses","Taxi and ride hailing","Accommodation","Restaurant and cafe","Drinks and snacks","Activities and tickets","Shopping and souvenirs","Fees (visa, travel insurance etc)"]},{"name":"Travel overseas","subs":["Flights","Trains and buses","Taxi and ride hailing","Accommodation","Restaurant and cafe","Drinks and snacks","Activities and tickets","Shopping and souvenirs","Fees (visa, travel insurance etc)"]},{"name":"Travel business","subs":["Flights","Trains and buses","Taxi and ride hailing","Accommodation","Restaurant and cafe","Drinks and snacks","Activities and tickets","Shopping and souvenirs","Fees (visa, travel insurance etc)"]},{"name":"Unexpected","subs":["Medical","Repairs","Gifts and occasions","Other unexpected"]}];
-  var INCOME_KINDS=['Refund'];
-  function CATS(){return lists&&Array.isArray(lists.cats)&&lists.cats.length?lists.cats:DEFAULT_CATS}
-  var lists=null,entries=[],type='expense';
-  function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
-  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
-  function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  function firstOfLastMonth(){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'}
-  function uid(){
-    var b=new Uint8Array(12);
-    if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else for(var i=0;i<12;i++)b[i]=Math.floor(Math.random()*256);
-    return 'p-'+Array.prototype.map.call(b,function(x){return x.toString(16).padStart(2,'0')}).join('')+'-'+Date.now().toString(36);
+'use strict';
+const DEFAULTS={"format":"tracker-lists","version":1,"made":"","builtin":true,"groups":["Daily living","Home and bills","Lifestyle and travel","Savings and other"],"cats":[{"name":"Groceries","grp":"Daily living","subs":["Fresh food","Drinks and snacks"],"hints":{"Fresh food":"Meat, fish, vegetables, fruit, eggs, rice, bread, cooking ingredients","Drinks and snacks":"Coffee, tea, juice, biscuits and snacks to keep at home"}},{"name":"Eating out","grp":"Daily living","subs":["Restaurant and cafe","Food delivery","Drinks and snacks"],"hints":{"Restaurant and cafe":"Dine in or takeaway meals, cafes, hawker stalls","Food delivery":"GrabFood, foodpanda and other delivered meals","Drinks and snacks":"Bubble tea, coffee, desserts and snacks bought out"}},{"name":"Household","grp":"Daily living","subs":["Cleaning supplies","Kitchen and home items","Stationery","Toiletries and sanitary items"],"hints":{"Cleaning supplies":"Detergent, dish soap, floor cleaner, trash bags, sponges","Kitchen and home items":"Cookware, containers, bedding, towels, small appliances, home scents","Stationery":"Pens, paper, envelopes, printer ink","Toiletries and sanitary items":"Toilet paper, tissues, toothpaste, hand soap, cotton"}},{"name":"Personal care","grp":"Daily living","subs":["Skin care products","Skin care treatments","Hair services","Hair and scalp products","Body care","Health products","Fragrance"],"hints":{"Skin care products":"Cleanser, moisturiser, sunscreen, serum, masks","Skin care treatments":"Facials and skin treatments at a clinic or salon","Hair services":"Haircut, colouring, hair treatments","Hair and scalp products":"Shampoo, conditioner, scalp tonic, styling products","Body care":"Body wash, lotion, deodorant, nail care","Health products":"Vitamins, supplements, plasters, pharmacy medicine","Fragrance":"Perfume, cologne, body mist, refills, decants"}},{"name":"Fashion","grp":"Daily living","subs":["Apparel","Shoes and accessories","Alterations and repairs"],"hints":{"Apparel":"Shirts, pants, dresses, jackets, innerwear, sleepwear, sportswear","Shoes and accessories":"Shoes, socks, belts, bags, wallets, caps, watches, shoe care","Alterations and repairs":"Tailoring, hemming, zips, shoe and bag repair, watch battery"}},{"name":"Transportation","grp":"Daily living","subs":["Petrol","Taxi and ride hailing","Parking and toll","Car maintenance","Road tax (including car insurance)"],"hints":{"Petrol":"Fuel for your own car","Taxi and ride hailing":"Grab or taxi for everyday trips, not leisure outings","Parking and toll":"Parking fees, season parking, toll charges","Car maintenance":"Servicing, tyres, battery, car wash, repairs","Road tax (including car insurance)":"Yearly road tax and car insurance renewal"}},{"name":"Loans","grp":"Home and bills","subs":["Housing loan","Renovation loan","Car loan","Credit card balance conversion"],"hints":{"Housing loan":"Monthly housing loan instalment","Renovation loan":"Monthly renovation loan instalment","Car loan":"Monthly car loan instalment","Credit card balance conversion":"Monthly instalment of a converted card balance"}},{"name":"Housing","grp":"Home and bills","subs":["Fire insurance","Management and sinking fee","Electricity","Water","Assessment tax","Sewage fee"],"hints":{"Fire insurance":"Yearly fire or home insurance premium","Management and sinking fee":"Management fee and sinking fund","Electricity":"Electricity bill","Water":"Water bill","Assessment tax":"Local council assessment tax","Sewage fee":"Sewerage bill"}},{"name":"Insurance","grp":"Home and bills","subs":["Medical card","Life insurance","MLTA"],"hints":{"Medical card":"Medical and health insurance premium","Life insurance":"Life insurance premium","MLTA":"Mortgage level term assurance premium"}},{"name":"Internet and phone","grp":"Home and bills","subs":["Mobile network","Home fibre network"],"hints":{"Mobile network":"Mobile plan and prepaid reloads","Home fibre network":"Home broadband bill"}},{"name":"Memberships and subscriptions","grp":"Home and bills","subs":["Professional membership","Gym","Software and AI","Streaming"],"hints":{"Professional membership":"Professional body or association fees","Gym":"Gym membership and classes","Software and AI":"Apps, software, cloud storage, AI tools","Streaming":"Video and music streaming plans"}},{"name":"Tax and fees","grp":"Home and bills","subs":["Income tax","Credit card annual tax and fee"],"hints":{"Income tax":"Income tax payments and instalments","Credit card annual tax and fee":"Card annual fee and service tax"}},{"name":"Investments","grp":"Savings and other","subs":["Unit trust"],"hints":{"Unit trust":"Unit trust purchases and top ups"}},{"name":"Leisure","grp":"Lifestyle and travel","subs":["Entertainment","Taxi and ride hailing"],"hints":{"Entertainment":"Movies, outings, hobbies, events","Taxi and ride hailing":"Grab or taxi for leisure outings"}},{"name":"Travel local","grp":"Lifestyle and travel","subs":["Restaurant and cafe","Drinks and snacks","Activities and tickets","Trains and buses","Taxi and ride hailing","Car hire, parking and tolls","Flights","Accommodations","Fees (visa, travel insurance etc)","Souvenirs and other shopping"],"hints":{"Restaurant and cafe":"Meals and cafes during the trip","Drinks and snacks":"Drinks, snacks and convenience store buys","Activities and tickets":"Tours, attractions, entry tickets, events","Trains and buses":"Rail, bus and ferry tickets, transit card top ups","Taxi and ride hailing":"Taxis and ride hailing during the trip","Car hire, parking and tolls":"Car rental, fuel for a hired car, parking and tolls","Flights":"Air tickets, seat and baggage fees","Accommodations":"Hotels, guesthouses and rentals","Fees (visa, travel insurance etc)":"Visa, travel insurance, SIM card, currency exchange fees","Souvenirs and other shopping":"Souvenirs, gifts, clothes and other things bought on the trip"}},{"name":"Travel overseas","grp":"Lifestyle and travel","subs":["Restaurant and cafe","Drinks and snacks","Activities and tickets","Trains and buses","Taxi and ride hailing","Car hire, parking and tolls","Flights","Accommodations","Fees (visa, travel insurance etc)","Souvenirs and other shopping"],"hints":{"Restaurant and cafe":"Meals and cafes during the trip","Drinks and snacks":"Drinks, snacks and convenience store buys","Activities and tickets":"Tours, attractions, entry tickets, events","Trains and buses":"Rail, bus and ferry tickets, transit card top ups","Taxi and ride hailing":"Taxis and ride hailing during the trip","Car hire, parking and tolls":"Car rental, fuel for a hired car, parking and tolls","Flights":"Air tickets, seat and baggage fees","Accommodations":"Hotels, guesthouses and rentals","Fees (visa, travel insurance etc)":"Visa, travel insurance, SIM card, currency exchange fees","Souvenirs and other shopping":"Souvenirs, gifts, clothes and other things bought on the trip"}},{"name":"Travel business","grp":"Lifestyle and travel","subs":["Restaurant and cafe","Drinks and snacks","Activities and tickets","Trains and buses","Taxi and ride hailing","Car hire, parking and tolls","Flights","Accommodations","Fees (visa, travel insurance etc)","Souvenirs and other shopping"],"hints":{"Restaurant and cafe":"Meals and cafes during the trip","Drinks and snacks":"Drinks, snacks and convenience store buys","Activities and tickets":"Tours, attractions, entry tickets, events","Trains and buses":"Rail, bus and ferry tickets, transit card top ups","Taxi and ride hailing":"Taxis and ride hailing during the trip","Car hire, parking and tolls":"Car rental, fuel for a hired car, parking and tolls","Flights":"Air tickets, seat and baggage fees","Accommodations":"Hotels, guesthouses and rentals","Fees (visa, travel insurance etc)":"Visa, travel insurance, SIM card, currency exchange fees","Souvenirs and other shopping":"Souvenirs, gifts, clothes and other things bought on the trip"}},{"name":"Unexpected","grp":"Savings and other","subs":["Medical","Repairs","Gifts and occasions","Other unexpected"],"hints":{"Medical":"Doctor, clinic, hospital and dental bills","Repairs":"Home or appliance repairs you did not plan for","Gifts and occasions":"Weddings, birthdays, ang pow given, festive gifts","Other unexpected":"One off costs that fit nowhere else"}}],"accts":[],"income_kinds":["Salary","Bonus","Refund","Interest","Other income"],"main_bank":"","main_card":"","salary_account":""};
+const KEY='capture-state-v1',GC={'Daily living':'#1D9E75','Home and bills':'#7F77DD','Lifestyle and travel':'#D85A30','Savings and other':'#BA7517'};
+const MN=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rm=n=>(n<0?'-':'')+'RM '+Math.abs(n).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+const earliest=()=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()-1,1))};
+const deadline=date=>{const [y,m]=date.split('-').map(Number);return iso(new Date(y,m+1,0))};
+const dayName=s=>{const d=new Date(s+'T00:00:00');return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()+1]};
+const dot=g=>`<span class="dot" style="background:${GC[g]||'#888780'}"></span>`;
+
+let S={v:1,lists:null,entries:[],vendors:{},lastBackup:'',lastSent:''},saveOk=true;
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1&&Array.isArray(j.entries))S=Object.assign(S,j)}catch(e){saveOk=false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true;return true}catch(e){saveOk=false;uiSay('This phone could not save the entry. Storage may be full or blocked. Download a backup now.');return false}}
+const L=()=>S.lists||DEFAULTS;
+
+const FIRST_OK=/[A-Za-z0-9\u3400-\u4dbf\u4e00-\u9fff]/;
+const TEXT_OK=/^[A-Za-z0-9\u3400-\u4dbf\u4e00-\u9fff\x20-\x7e\u3001-\u3003\u3008-\u3011\u3014-\u301f\u00b7\u2018\u2019\u201c\u201d\u2013\u2014\u2026]*$/;
+function clean(x){return String(x??'').normalize('NFKC').replace(/\s/g,' ').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]/g,'').replace(/ {2,}/g,' ').trim()}
+function vText(x,label,max){const s=clean(x);if(!s)return '';if(s.length>max)throw label+' can have at most '+max+' characters.';if(!TEXT_OK.test(s))throw label+' can use English letters, Chinese characters, digits, spaces and the symbols on a standard keyboard only.';if(!FIRST_OK.test(s[0]))throw label+' must start with an English letter, a Chinese character or a digit.';return s}
+function calc(s){
+  s=String(s||'').normalize('NFKC').trim().replace(/^=/,'').replace(/[,\s]/g,'').replace(/[x\u00d7]/gi,'*').replace(/\u00f7/g,'/');
+  if(!s||!/^[\d.+\-*/()]+$/.test(s))return NaN;
+  let i=0;
+  const num=()=>{const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])};
+  const atom=()=>{if(s[i]==='('){i++;const v=expr();if(s[i++]!==')')throw 0;return v}if(s[i]==='-'){i++;return -atom()}return num()};
+  const term=()=>{let v=atom();while(s[i]==='*'||s[i]==='/'){const o=s[i++],r=atom();if(o==='/'&&r===0)throw 0;v=o==='*'?v*r:v/r}return v};
+  const expr=()=>{let v=term();while(s[i]==='+'||s[i]==='-'){const o=s[i++],r=term();v=o==='+'?v+r:v-r}return v};
+  try{const v=expr();return i===s.length&&isFinite(v)?Math.sign(v)*Math.floor(Math.abs(v)*100+1e-7)/100:NaN}catch(e){return NaN}
+}
+function vAmount(raw){const v=calc(raw);if(isNaN(v))throw 'Enter the amount as a number or a simple formula, for example =23+6+16.';if(v<=0)throw 'The amount must be above zero.';if(v>9999999.99)throw 'The amount cannot be more than 9,999,999.99.';return v.toFixed(2)}
+function vDate(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))throw 'Pick a date.';if(d>today())throw 'The date cannot be in the future.';if(d<earliest())throw 'The Mac only accepts entries from '+earliest()+', the first day of last month.';return d}
+function newId(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 'p-'+[...a].map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,20)}
+
+let dq=Promise.resolve();
+function uiDialog(o){const p=dq.then(()=>run(o));dq=p.catch(()=>{});return p}
+function run({msg='',input=false,value='',required=false,ok='OK',cancel='Cancel'}){return new Promise(res=>{
+  const d=$('#dlg');$('#dlgm').textContent=msg;$('#dlge').textContent='';$('#dlgi').innerHTML=input?'<input id="dlgv" maxlength="200" autocomplete="off">':'';if(input)$('#dlgv').value=value;
+  $('#dlgo').textContent=ok;$('#dlgc').textContent=cancel||'';$('#dlgc').hidden=!cancel;
+  const done=v=>{$('#dlgf').onsubmit=$('#dlgc').onclick=d.oncancel=null;d.close();res(v)};
+  $('#dlgf').onsubmit=e=>{e.preventDefault();const v=input?$('#dlgv').value:true;if(required&&!String(v).trim()){$('#dlge').textContent='This is required.';return}done(v)};
+  $('#dlgc').onclick=()=>done(input?null:false);d.oncancel=e=>{e.preventDefault();done(input?null:!cancel)};
+  d.showModal();(input?$('#dlgv'):$('#dlgo')).focus()})}
+const uiOk=(msg,ok='Continue')=>uiDialog({msg,ok});
+const uiSay=msg=>uiDialog({msg,cancel:null});
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.className='show'+(bad?' bad':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='',2200)}
+const menu=items=>items.length?`<details class="menu"><summary aria-label="Actions">&#8943;</summary><div>${items.map(([l,f])=>`<button onclick="this.closest('details').open=false;${f}">${l}</button>`).join('')}</div></details>`:'';
+document.addEventListener('click',e=>document.querySelectorAll('details.menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));
+
+function tab(t){document.querySelectorAll('.tp').forEach(p=>p.hidden=p.id!=='tab-'+t);document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='list')listUI();if(t==='sync')syncUI();scrollTo(0,0)}
+
+const acctByName=n=>L().accts.find(a=>a.name===n);
+const catByName=n=>L().cats.find(c=>c.name===n);
+const groups=()=>(L().groups||Object.keys(GC)).map(g=>[g,L().cats.filter(c=>(c.grp||'Savings and other')===g)]).filter(x=>x[1].length);
+function accountChips(el,sel,onpick,types){
+  const A=L().accts.filter(a=>!types||types.includes(a.type));
+  if(!A.length){$(el).innerHTML='<span class="mut" style="font-size:14px">No payment methods yet. Open the lists file from the Mac under the Send tab.</span>';return}
+  const T=[...new Set(A.map(a=>a.type))];
+  $(el).innerHTML=T.map(t=>`<div style="width:100%"><div class="gl">${esc(t)}</div><div class="chips">${A.filter(a=>a.type===t).map(a=>`<button class="chip sm${a.name===sel?' on':''}" onclick="${onpick}(${JSON.stringify(a.name).replace(/"/g,'&quot;')})">${esc(a.name)}</button>`).join('')}</div></div>`).join('');
+}
+
+/* Expense */
+let ex={cat:'',sub:'',acct:'',type:'',editing:''};
+function expUI(){
+  const C=catByName(ex.cat);
+  if(C&&C.subs.length===1)ex.sub=C.subs[0];
+  $('#cats').innerHTML=C?`<div class="gl">${dot(C.grp)}${esc(C.grp||'')}</div><div class="chips" style="align-items:center"><button class="chip on" onclick="pickCat('')">${esc(C.name)} &#10005;</button><button class="x" onclick="pickCat('')">change category</button></div>`
+    :groups().map(([g,Ls])=>`<div class="gl">${dot(g)}${esc(g)}</div><div class="chips">${Ls.map(c=>`<button class="chip" onclick="pickCat(${JSON.stringify(c.name).replace(/"/g,'&quot;')})">${esc(c.name)}</button>`).join('')}</div>`).join('');
+  $('#sublab').style.display=C?'':'none';$('#sublab').textContent=C?(ex.sub?'Subcategory of '+C.name:'Next, choose the subcategory of '+C.name):'';
+  $('#subs').innerHTML=C?C.subs.map(s=>`<button class="chip sm${s===ex.sub?' on':''}" onclick="pickSub(${JSON.stringify(s).replace(/"/g,'&quot;')})">${esc(s)}</button>`).join(''):'';
+  $('#subhint').textContent=C&&ex.sub&&C.hints&&C.hints[ex.sub]?C.hints[ex.sub]:'';
+  const A=L().accts;
+  if(!A.length){$('#types').innerHTML='<span class="mut" style="font-size:14px">No payment methods yet. Open the lists file from the Mac under the Send tab.</span>';$('#accts').innerHTML=''}
+  else{
+    if(!ex.acct||!acctByName(ex.acct)){const d=acctByName(L().main_card)||A[0];ex.acct=d.name;ex.type=d.type}
+    $('#types').innerHTML=[...new Set(A.map(a=>a.type))].map(t=>`<button class="chip${t===ex.type?' on':''}" onclick="pickType('${esc(t)}')">${esc(t)}</button>`).join('');
+    const T=A.filter(a=>a.type===ex.type);
+    $('#accts').innerHTML=T.length>1?T.map(a=>`<button class="chip sm${a.name===ex.acct?' on':''}" onclick="pickAcct(${JSON.stringify(a.name).replace(/"/g,'&quot;')})">${esc(a.name)}</button>`).join(''):'';
   }
-  function opts(sel,arr,pick){sel.textContent='';arr.forEach(function(t){var o=document.createElement('option');o.value=o.textContent=t;sel.appendChild(o)});if(pick&&arr.indexOf(pick)>=0)sel.value=pick}
-  function accNames(){return lists.accts.map(function(a){return a.name})}
-  function readJson(file,cb,err){
-    if(!file)return;if(file.size>900000){err('That file is too large.');return}
-    var r=new FileReader();r.onload=function(){try{cb(JSON.parse(r.result))}catch(e){err('That file could not be read.')}};r.readAsText(file)
-  }
-  function setLists(j){
-    if(!j||j.format!=='tracker-lists'||!Array.isArray(j.accts))return false;
-    lists=j;save(KEY_L,j);return true
-  }
-  function show(){
-    $('#setup').hidden=!!lists;$('#main').hidden=!lists;if(!lists)return;
-    var cat=$('#cat').value;
-    opts($('#cat'),CATS().map(function(c){return c.name}),cat);subs();
-    opts($('#acc'),accNames(),$('#acc').value||lists.main_card);
-    opts($('#kind'),INCOME_KINDS,'Refund');
-    opts($('#iacc'),accNames(),$('#iacc').value||lists.salary_account||lists.main_bank);
-    opts($('#from'),accNames(),$('#from').value||lists.main_bank);
-    opts($('#to'),accNames(),$('#to').value||lists.main_card);
-    $('#listinfo').textContent='Lists made on '+String(lists.made||'').replace('T',' ')+'. Load a newer file here after you change categories or accounts on the Mac.';
-    render();
-  }
-  function subs(){
-    var c=CATS().filter(function(x){return x.name===$('#cat').value})[0];
-    opts($('#sub'),c?c.subs:[],c&&c.subs.length===1?c.subs[0]:$('#sub').value);
-  }
-  function tab(t){
-    type=t;
-    document.querySelectorAll('.tabs button').forEach(function(b){b.className=b.dataset.t===t?'on':''});
-    document.querySelectorAll('[data-for]').forEach(function(d){d.hidden=d.dataset.for!==t});
-    $('#msg').textContent='';
-  }
-  function describe(e){
-    if(e.type==='expense')return e.category+' / '+e.subcategory+' · '+e.account+(e.vendor?' · '+e.vendor:'');
-    if(e.type==='income')return 'Income '+e.kind+' · '+e.account;
-    return 'Transfer '+e.from+' to '+e.to;
-  }
-  function render(){
-    var L=$('#list');L.textContent='';
-    $('#count').textContent=entries.length?'('+entries.length+')':'';
-    if(!entries.length){var p=document.createElement('p');p.className='mut';p.textContent='Nothing waiting.';L.appendChild(p);return}
-    entries.slice().reverse().forEach(function(e){
-      var row=document.createElement('div');row.className='item';
-      var left=document.createElement('div');
-      var t=document.createElement('div');t.textContent='RM '+Number(e.amount).toFixed(2)+' · '+e.date;
-      var s=document.createElement('small');s.textContent=describe(e)+(e.note?' · '+e.note:'');
-      left.appendChild(t);left.appendChild(s);
-      var del=document.createElement('button');del.textContent='Remove';del.setAttribute('aria-label','Remove this entry');
-      del.onclick=function(){if(confirm('Remove this entry from the phone? It has not been sent if you have not imported it on the Mac.')){entries=entries.filter(function(x){return x.id!==e.id});save(KEY_E,entries);render()}};
-      row.appendChild(left);row.appendChild(del);L.appendChild(row);
-    });
-  }
-  function clean(s){return String(s||'').replace(/\s+/g,' ').trim()}
-  function check(e){
-    if(!/^\d{1,7}(\.\d{1,2})?$/.test(String(e.amount))||Number(e.amount)<=0)return 'Enter an amount above zero with at most 2 decimals.';
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(e.date))return 'Pick a date.';
-    if(e.date>today())return 'The date cannot be in the future.';
-    if(e.date<firstOfLastMonth())return 'The date must be from last month or this month.';
-    if(e.type==='transfer'&&e.from===e.to)return 'Pick two different accounts.';
-    if(e.type==='expense'&&!e.subcategory)return 'Pick a subcategory.';
-    if(/[|\n\r]/.test((e.vendor||'')+(e.note||'')))return 'Do not use the | character in the vendor or note.';
-    return '';
-  }
-  $('#f').addEventListener('submit',function(ev){
-    ev.preventDefault();
-    var e={id:uid(),at:new Date().toISOString(),type:type,date:$('#date').value,amount:$('#amt').value.replace(/,/g,'').trim(),note:clean($('#note').value)};
-    if(type==='expense'){e.category=$('#cat').value;e.subcategory=$('#sub').value;e.account=$('#acc').value;e.vendor=clean($('#vendor').value)}
-    else if(type==='income'){e.kind=$('#kind').value;e.account=$('#iacc').value}
-    else{e.from=$('#from').value;e.to=$('#to').value}
-    var m=check(e);var msg=$('#msg');
-    if(m){msg.className='bad';msg.textContent=m;return}
-    entries.push(e);
-    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(x){}
-    if(!save(KEY_E,entries)){entries.pop();msg.className='bad';msg.textContent='This phone could not save the entry. Open this page in Safari, not in a preview.';return}
-    $('#amt').value='';$('#note').value='';$('#vendor').value='';
-    msg.className='ok';msg.textContent='Saved on this phone.';render();
-  });
-  function lines(){
-    return entries.map(function(e){
-      var p=e.type==='expense'?['E',e.date,e.amount,e.category,e.subcategory,e.account,e.vendor||'',e.note||'']
-        :e.type==='income'?['I',e.date,e.amount,e.kind,e.account,e.note||'']
-        :['T',e.date,e.amount,e.from,e.to,e.note||''];
-      return p.join('|');
-    }).join('\n');
-  }
-  $('#copy').onclick=function(){
-    var t=lines();if(!t){return}
-    var done=function(){$('#msg').className='ok';$('#msg').textContent='Copied. Paste it into the Phone capture box on the Mac.'};
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback(t,done)})}else fallback(t,done);
-  };
-  function fallback(t,done){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}
-  $('#send').onclick=function(){
-    if(!entries.length){$('#msg').className='mut';$('#msg').textContent='Nothing to send.';return}
-    var stamp=today().replace(/-/g,'')+'-'+new Date().toTimeString().slice(0,5).replace(':','');
-    var name='phone-entries-'+stamp+'.json';
-    var body=JSON.stringify({format:'tracker-entries',version:1,made:new Date().toISOString(),entries:entries},null,1);
-    var file=null;try{file=new File([body],name,{type:'application/json'})}catch(e){}
-    if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-      navigator.share({files:[file],title:name}).catch(function(){});
-    }else{
-      var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
-    }
-  };
-  $('#cat').addEventListener('change',subs);
-  document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
-  $('#listfile').onchange=function(){readJson(this.files[0],function(j){if(setLists(j))show();else $('#setmsg').textContent='That is not a lists file from the tracker.'},function(m){$('#setmsg').textContent=m})};
-  $('#listfile2').onchange=function(){readJson(this.files[0],function(j){if(setLists(j))show()},function(m){$('#listinfo').textContent=m})};
-  $('#conffile').onchange=function(){
-    readJson(this.files[0],function(j){
-      if(!j||j.format!=='tracker-confirm'||!Array.isArray(j.ids)){$('#confmsg').textContent='That is not a confirmation file from the tracker.';return}
-      var n=entries.length;entries=entries.filter(function(e){return j.ids.indexOf(e.id)<0});save(KEY_E,entries);
-      $('#confmsg').textContent=(n-entries.length)+' entries cleared.';render();
-    },function(m){$('#confmsg').textContent=m});
-  };
-  lists=load(KEY_L,null);if(lists&&!setLists(lists))lists=null;
-  entries=load(KEY_E,[]);if(!Array.isArray(entries))entries=[];
-  $('#date').value=today();$('#date').min=firstOfLastMonth();$('#date').max=today();
-  function banners(){
-    var standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-    $('#inst').hidden=!(lists&&!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent));
-    var o=$('#old'),days=0;
-    entries.forEach(function(e){if(e.at){var d=(Date.now()-Date.parse(e.at))/864e5;if(d>days)days=d}});
-    if(days>=3){o.hidden=false;o.textContent='Your oldest waiting entry is '+Math.floor(days)+' days old. Press Send to Mac soon, so a phone problem cannot lose it.'}else o.hidden=true;
-  }
-  var _render=render;render=function(){_render();banners()};
-  show();
-  if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
-})();
-</script>
-</body>
-</html>
+  $('#vl').innerHTML=Object.keys(S.vendors).slice(0,300).map(v=>`<option value="${esc(v)}">`).join('');
+}
+function pickCat(n){ex.cat=n;ex.sub='';expUI()}
+function pickSub(n){ex.sub=n;expUI()}
+function pickType(t){ex.type=t;const T=L().accts.filter(a=>a.type===t);if(!T.some(a=>a.name===ex.acct))ex.acct=T.length?T[0].name:'';expUI()}
+function pickAcct(n){ex.acct=n;expUI()}
+$('#vendor').addEventListener('change',e=>{const v=S.vendors[clean(e.target.value)];if(v&&!ex.cat&&catByName(v.c)&&catByName(v.c).subs.includes(v.s)){ex.cat=v.c;ex.sub=v.s;if(acctByName(v.a)){ex.acct=v.a;ex.type=acctByName(v.a).type}expUI()}});
+function resetExpense(keep){ex.cat=ex.sub='';ex.editing='';['#amt','#vendor','#note'].forEach(s=>$(s).value='');$('#emsg').textContent='';$('#etitle').textContent='Add expense';$('#esave').textContent='Save expense';$('#ecancel').style.display='none';if(!keep)$('#date').value=today();expUI()}
+function saveExpense(){
+  try{
+    if(!ex.cat)throw 'Pick a category.';
+    if(!ex.sub)throw 'Pick a subcategory of '+ex.cat+'.';
+    if(!ex.acct)throw 'Pick a payment method.';
+    const e={type:'expense',date:vDate($('#date').value),amount:vAmount($('#amt').value),category:ex.cat,subcategory:ex.sub,account:ex.acct,vendor:vText($('#vendor').value,'The vendor',60),note:vText($('#note').value,'The note',200)};
+    const raw=$('#amt').value.trim();if(raw&&!/^\d+(\.\d+)?$/.test(raw.replace(/,/g,'')))e.note=vText((e.note?e.note+' \u00b7 ':'')+'Formula: '+raw.replace(/^=/,'').replace(/[\s,]/g,''),'The note',200);
+    put(e,ex.editing);
+    if(e.vendor)S.vendors[e.vendor]={c:e.category,s:e.subcategory,a:e.account};
+    if(!save())return;
+    toast(ex.editing?'Change saved':'Saved \u00b7 '+rm(+e.amount));const d=$('#date').value;resetExpense(true);$('#date').value=d;refreshBadge();
+  }catch(m){$('#emsg').textContent=typeof m==='string'?m:'Something went wrong.'}
+}
+function put(e,id){
+  if(id){const i=S.entries.findIndex(x=>x.id===id);if(i<0)throw 'That entry is no longer on this phone.';const o=S.entries[i];S.entries[i]=Object.assign({id:o.sent?newId():o.id,created:o.created,changed:new Date().toISOString()},e)}
+  else S.entries.push(Object.assign({id:newId(),created:new Date().toISOString()},e));
+}
+
+/* Income */
+let inc={kind:'',acct:'',editing:''};
+function incUI(){
+  const K=(L().income_kinds||[]).filter(k=>k!=='Reimbursement');
+  if(!K.includes(inc.kind))inc.kind=K[0]||'';
+  $('#ikinds').innerHTML=K.map(k=>`<button class="chip${k===inc.kind?' on':''}" onclick="pickKind(${JSON.stringify(k).replace(/"/g,'&quot;')})">${esc(k)}</button>`).join('');
+  if(!inc.acct||!acctByName(inc.acct))inc.acct=(inc.kind==='Salary'&&acctByName(L().salary_account)?L().salary_account:acctByName(L().main_bank)?L().main_bank:'');
+  accountChips('#iaccts',inc.acct,'pickIacct');
+}
+function pickKind(k){inc.kind=k;if(!inc.editing)inc.acct='';incUI()}
+function pickIacct(n){inc.acct=n;incUI()}
+function resetIncome(){inc.editing='';inc.acct='';['#iamt','#inote'].forEach(s=>$(s).value='');$('#idate').value=today();$('#imsg').textContent='';$('#ititle').textContent='Record income';$('#isave').textContent='Save income';$('#icancel').style.display='none';incUI()}
+function saveIncome(){
+  try{
+    if(!inc.kind)throw 'Pick an income category.';if(!inc.acct)throw 'Pick the account it went into.';
+    const e={type:'income',date:vDate($('#idate').value),amount:vAmount($('#iamt').value),kind:inc.kind,account:inc.acct,note:vText($('#inote').value,'The note',200)};
+    put(e,inc.editing);if(!save())return;toast(inc.editing?'Change saved':'Saved \u00b7 '+rm(+e.amount));resetIncome();refreshBadge();
+  }catch(m){$('#imsg').textContent=typeof m==='string'?m:'Something went wrong.'}
+}
+
+/* Transfer */
+let tr={from:'',to:'',editing:''};
+function trUI(){
+  if(!tr.from||!acctByName(tr.from))tr.from=acctByName(L().main_bank)?L().main_bank:'';
+  if(!tr.to||!acctByName(tr.to))tr.to=acctByName(L().main_card)?L().main_card:'';
+  accountChips('#tfrom',tr.from,'pickFrom');accountChips('#tto',tr.to,'pickTo');
+}
+function pickFrom(n){tr.from=n;trUI()}
+function pickTo(n){tr.to=n;trUI()}
+function resetTransfer(){tr.editing='';['#tamt','#tnote'].forEach(s=>$(s).value='');$('#tdate').value=today();$('#tmsg').textContent='';$('#ttitle').textContent='Record a transfer';$('#tsave').textContent='Save transfer';$('#tcancel').style.display='none';trUI()}
+function saveTransfer(){
+  try{
+    if(!tr.from||!tr.to)throw 'Pick both accounts.';if(tr.from===tr.to)throw 'Pick two different accounts.';
+    const e={type:'transfer',date:vDate($('#tdate').value),amount:vAmount($('#tamt').value),from:tr.from,to:tr.to,note:vText($('#tnote').value,'The note',200)};
+    put(e,tr.editing);if(!save())return;toast(tr.editing?'Change saved':'Saved \u00b7 '+rm(+e.amount));resetTransfer();refreshBadge();
+  }catch(m){$('#tmsg').textContent=typeof m==='string'?m:'Something went wrong.'}
+}
+
+/* Entries */
+function problem(e){
+  if(e.date<earliest())return 'Too old for the Mac. Add it by hand there.';
+  if(!S.lists)return '';
+  if(e.type==='expense'){const c=catByName(e.category);if(!c||!c.subs.includes(e.subcategory))return 'This category is not in the latest lists. Edit it.';if(!acctByName(e.account))return 'This payment method is not in the latest lists. Edit it.'}
+  if(e.type==='income'){if(!(L().income_kinds||[]).includes(e.kind))return 'This income category is not in the latest lists. Edit it.';if(!acctByName(e.account))return 'This account is not in the latest lists. Edit it.'}
+  if(e.type==='transfer'&&(!acctByName(e.from)||!acctByName(e.to)))return 'An account is not in the latest lists. Edit it.';
+  return '';
+}
+function listUI(){
+  const q=clean($('#fq').value).toLowerCase();
+  const E=S.entries.filter(e=>!q||[e.vendor,e.note,e.category,e.subcategory,e.kind,e.account,e.from,e.to].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.created.localeCompare(a.created));
+  const tot={};E.forEach(e=>{if(e.type==='expense')tot[e.date]=(tot[e.date]||0)+(+e.amount)});
+  let last='';
+  $('#list').innerHTML=E.map(e=>{
+    const head=e.date!==last?`<div class="day"><b>${dayName(e.date)}</b><span>${tot[e.date]?'spent '+rm(tot[e.date]):''}</span></div>`:'';last=e.date;
+    const c=e.type==='expense'?catByName(e.category):null,p=problem(e);
+    const what=e.type==='expense'?esc(e.category)+' / '+esc(e.subcategory):e.type==='income'?esc(e.kind)+' into '+esc(e.account):'Transfer from '+esc(e.from)+' to '+esc(e.to);
+    const info=[e.type==='expense'?esc(e.account):'',e.vendor?esc(e.vendor):'',e.note?esc(e.note):''].filter(Boolean).join(' \u00b7 ');
+    const due=deadline(e.date);
+    return head+`<div class="ent">${e.type==='expense'?dot(c&&c.grp):'<span></span>'}<div><span>${what}</span>${e.sent?'<span class="tag ok">sent</span>':''}${p?'<span class="tag warn">check</span>':''}<br><small>${info||(e.type==='expense'?'':'&nbsp;')}${p?`<br><span class="warn">${esc(p)}</span>`:(due<=iso(new Date(Date.now()+7*864e5))?`<br><span class="warn">Import on the Mac by ${due}.</span>`:'')}</small></div><div class="ea">${rm(+e.amount)}</div><div>${menu([['Edit',`editEntry('${e.id}')`],['Delete',`delEntry('${e.id}')`]])}</div></div>`}).join('')||`<p class="mut" style="margin:0">${q?'No entries match.':'Nothing waiting. Entries you save appear here until the Mac confirms them.'}</p>`;
+  const sum=S.entries.filter(e=>e.type==='expense').reduce((t,e)=>t+(+e.amount),0);
+  $('#lsum').textContent=S.entries.length?S.entries.length+(S.entries.length===1?' entry':' entries')+(sum?' \u00b7 spent '+rm(Math.round(sum*100)/100):''):'';
+}
+async function editEntry(id){
+  const e=S.entries.find(x=>x.id===id);if(!e)return;
+  if(e.sent&&!await uiOk('This entry was already sent to the Mac. If the Mac imported it, correct it there instead, or you will have it twice.\n\nChange it here only if the Mac did not import it.','Change here'))return;
+  if(e.type==='expense'){tab('exp');ex={cat:e.category,sub:e.subcategory,acct:e.account,type:(acctByName(e.account)||{}).type||'',editing:id};$('#amt').value=e.amount;$('#date').value=e.date;$('#vendor').value=e.vendor||'';$('#note').value=(e.note||'').replace(/( \u00b7 )?Formula: [^\u00b7]*$/,'');$('#etitle').textContent='Change expense';$('#esave').textContent='Save change';$('#ecancel').style.display='';expUI()}
+  if(e.type==='income'){tab('inc');inc={kind:e.kind,acct:e.account,editing:id};$('#iamt').value=e.amount;$('#idate').value=e.date;$('#inote').value=e.note||'';$('#ititle').textContent='Change income';$('#isave').textContent='Save change';$('#icancel').style.display='';incUI()}
+  if(e.type==='transfer'){tab('tr');tr={from:e.from,to:e.to,editing:id};$('#tamt').value=e.amount;$('#tdate').value=e.date;$('#tnote').value=e.note||'';$('#ttitle').textContent='Change transfer';$('#tsave').textContent='Save change';$('#tcancel').style.display='';trUI()}
+}
+async function delEntry(id){
+  const e=S.entries.find(x=>x.id===id);if(!e)return;
+  if(!await uiOk((e.sent?'This entry was already sent. If the Mac imported it, delete it there with a reversal instead.\n\n':'')+'Delete this entry of '+rm(+e.amount)+' from the phone?','Delete'))return;
+  S.entries=S.entries.filter(x=>x.id!==id);if(save()){toast('Deleted');listUI();refreshBadge()}
+}
+
+/* Files */
+function download(obj,name){
+  const blob=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}),file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:name}).then(()=>true).catch(e=>e&&e.name==='AbortError'?false:fallback());
+  return Promise.resolve(fallback());
+  function fallback(){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
+}
+const stamp=()=>{const d=new Date();return iso(d)+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')};
+async function sendEntries(){
+  if(!S.entries.length){uiSay('Nothing is waiting to be sent.');return}
+  const bad=S.entries.filter(problem);
+  if(bad.length&&!await uiOk(bad.length+(bad.length===1?' entry needs':' entries need')+' checking on the Entries tab. The Mac may refuse '+(bad.length===1?'it':'them')+'. Send anyway?','Send anyway'))return;
+  const E=S.entries.map(e=>{const o={id:e.id,type:e.type,date:e.date,amount:e.amount,note:e.note||''};
+    if(e.type==='expense')Object.assign(o,{category:e.category,subcategory:e.subcategory,account:e.account,vendor:e.vendor||''});
+    if(e.type==='income')Object.assign(o,{kind:e.kind,account:e.account});
+    if(e.type==='transfer')Object.assign(o,{from:e.from,to:e.to});
+    o.label=dayName(e.date)+' '+rm(+e.amount);return o});
+  const ok=await download({format:'tracker-entries',version:1,made:new Date().toISOString(),entries:E},'phone-entries-'+stamp()+'.json');
+  if(!ok)return;
+  const t=new Date().toISOString();S.entries.forEach(e=>{e.sent=e.sent||t});S.lastSent=t;save();syncUI();refreshBadge();
+  toast('Entries file ready. Import it on the Mac.');
+}
+function openFile(inp){
+  const f=inp.files[0];inp.value='';if(!f)return;
+  if(f.size>2e6){uiSay('That file is too large.');return}
+  const r=new FileReader();r.onload=async()=>{
+    let j;try{j=JSON.parse(r.result)}catch(e){uiSay('This is not a file from the Mac app.');return}
+    if(j&&j.format==='tracker-lists'&&Array.isArray(j.cats)&&Array.isArray(j.accts))return useLists(j);
+    if(j&&j.format==='tracker-confirm'&&Array.isArray(j.ids))return useConfirm(j);
+    if(j&&j.format==='capture-backup')return uiSay('This is a backup. Use Restore from backup instead.');
+    uiSay('This is not a lists file or a confirmation file from the Mac app.');
+  };r.readAsText(f);
+}
+function useLists(j){
+  const cats=j.cats.filter(c=>c&&typeof c.name==='string'&&Array.isArray(c.subs)).map(c=>({name:c.name,grp:c.grp||(DEFAULTS.cats.find(d=>d.name===c.name)||{}).grp||'Savings and other',subs:c.subs.filter(s=>typeof s==='string'),hints:c.hints||(DEFAULTS.cats.find(d=>d.name===c.name)||{}).hints||{}}));
+  S.lists={made:j.made||'',groups:j.groups||DEFAULTS.groups,cats,accts:j.accts.filter(a=>a&&typeof a.name==='string'),income_kinds:Array.isArray(j.income_kinds)?j.income_kinds:['Salary'],main_bank:j.main_bank||'',main_card:j.main_card||'',salary_account:j.salary_account||''};
+  if(!save())return;
+  const bad=S.entries.filter(problem).length;
+  uiSay('Lists updated: '+cats.length+' categories and '+S.lists.accts.length+' payment methods.'+(bad?'\n\n'+bad+(bad===1?' waiting entry uses a name':' waiting entries use names')+' that changed. Check them on the Entries tab.':''));
+  renderAll();
+}
+function useConfirm(j){
+  const ids=new Set(j.ids.map(String)),before=S.entries.length;
+  S.entries=S.entries.filter(e=>!ids.has(e.id));const n=before-S.entries.length;
+  if(!save())return;renderAll();
+  uiSay(n?n+(n===1?' entry was':' entries were')+' confirmed by the Mac and cleared from the phone.'+(S.entries.length?'\n\n'+S.entries.length+' still waiting.':''):'None of the entries in this confirmation are on this phone. They may have been cleared already.');
+}
+async function backup(){
+  const ok=await download({format:'capture-backup',version:1,made:new Date().toISOString(),state:S},'capture-backup-'+stamp()+'.json');
+  if(ok){S.lastBackup=new Date().toISOString();save();syncUI();toast('Backup ready')}
+}
+function restore(inp){
+  const f=inp.files[0];inp.value='';if(!f)return;
+  const r=new FileReader();r.onload=async()=>{
+    let j;try{j=JSON.parse(r.result)}catch(e){uiSay('This is not a backup file.');return}
+    if(!j||j.format!=='capture-backup'||!j.state||!Array.isArray(j.state.entries)){uiSay('This is not a backup file from this page.');return}
+    const have=new Set(S.entries.map(e=>e.id)),add=j.state.entries.filter(e=>e&&e.id&&!have.has(e.id));
+    if(!await uiOk('The backup from '+(j.made||'').slice(0,10)+' has '+j.state.entries.length+(j.state.entries.length===1?' entry. ':' entries. ')+(add.length===j.state.entries.length?(add.length===1?'It is':'All of them are'):add.length+' of them are')+' not on this phone and will be added. Entries already here are kept.','Restore'))return;
+    S.entries=S.entries.concat(add);if(!S.lists&&j.state.lists)S.lists=j.state.lists;S.vendors=Object.assign({},j.state.vendors||{},S.vendors);
+    if(save()){renderAll();toast(add.length+(add.length===1?' entry':' entries')+' restored')}
+  };r.readAsText(f);
+}
+
+function refreshBadge(){
+  const n=S.entries.length,b=$('#badge');b.textContent=n?n+' waiting':'All sent';b.className='pill'+(n?' on':'');
+  const lt=document.querySelector('.tab[data-t=list]');lt.textContent='Entries'+(n?' ('+n+')':'');
+  const old=n&&(!S.lastBackup||Date.now()-new Date(S.lastBackup)>3*864e5)&&S.entries.some(e=>Date.now()-new Date(e.created)>2*864e5);
+  $('#warnbox').innerHTML=(!saveOk?'<div class="box bad">This browser is not saving entries. Do not rely on it until this is fixed. Download a backup now.</div>':'')
+    +(!S.lists?'<div class="box">Open the lists file from the Mac under the Send tab, so your payment methods appear here.</div>':'')
+    +(old?'<div class="box">Some entries have waited more than two days without a backup. Send them to the Mac or download a backup.</div>':'');
+}
+function syncUI(){
+  $('#sw').textContent=S.entries.filter(e=>!e.sent).length;$('#ss').textContent=S.entries.filter(e=>e.sent).length;
+  $('#sb').textContent=S.lastBackup?dayName(S.lastBackup.slice(0,10)):'Never';
+  $('#lstat').innerHTML=S.lists?`From the Mac, made ${esc((S.lists.made||'').replace('T',' ').slice(0,16))}. ${S.lists.cats.length} categories, ${S.lists.accts.length} payment methods, ${(S.lists.income_kinds||[]).length} income categories.`:'Not loaded yet. The built-in categories are in use, and payment methods are missing.';
+}
+function renderAll(){expUI();incUI();trUI();listUI();syncUI();refreshBadge()}
+
+document.addEventListener('change',e=>{const el=e.target;if(!el.classList.contains('num'))return;const raw=el.value.trim();if(!raw)return;const v=calc(raw);if(isNaN(v)){toast('Enter a number or a simple formula, for example =23+6+16',true);return}if(!/^\d+(\.\d+)?$/.test(raw))toast(raw.replace(/^=/,'')+' = '+v.toFixed(2))},true);
+load();
+['#date','#idate','#tdate'].forEach(s=>{$(s).value=today();$(s).max=today();$(s).min=earliest()});
+renderAll();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(p=>{$('#persist').textContent=p?'This browser has agreed to keep the data.':''}).catch(()=>{});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
