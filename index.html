@@ -229,7 +229,7 @@ function saveExpense(){
     put(e,ex.editing);
     if(e.vendor){delete S.vendors[e.vendor];S.vendors[e.vendor]={c:e.category,s:e.subcategory,a:e.account};const k=Object.keys(S.vendors);if(k.length>500)delete S.vendors[k[0]]}
     if(!save())return;
-    toast(ex.editing?'Change saved':'Saved \u00b7 '+rm(+e.amount));const d=$('#date').value;resetExpense(true);$('#date').value=d;refreshBadge();
+    toast(ex.editing?'Change saved':'Saved \u00b7 '+rm(+e.amount));resetExpense();refreshBadge();
   }catch(m){$('#emsg').textContent=typeof m==='string'?m:'Something went wrong.'}
 }
 function put(e,id){
